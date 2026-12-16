@@ -66,9 +66,11 @@ function bordje(i, hs) {
   const f = scan ? 1.6 : wand || kist ? Math.min(W, H) / 74 : staand ? Math.min(W / 73, H / 105) : Math.min(W / 85, H / 48);
   // Kleurband met logo: breed en laag (bakbord) net als de strook, anders naar de kortste zijde.
   const breed = wand && W / H > 2.5;
-  const bw = scan ? 26 : breed ? Math.min(W * 0.15, H * 0.3) : wand || kist ? Math.min(W, H) * 0.17 : staand ? W * 0.19 : Math.min(W * 0.15, H * 0.3);
+  // Modern materiaalbordje: smallere band (Robin, 16 dec: 24 mm alleen voor het logo was te veel).
+  const bw = scan ? 26 : kist ? Math.min(W, H) * 0.115 : breed ? Math.min(W * 0.15, H * 0.3) : wand || kist ? Math.min(W, H) * 0.17 : staand ? W * 0.19 : Math.min(W * 0.15, H * 0.3);
   const gap = staand ? 4 * f : 3.5 * f, pad = staand ? 4 * f : 3 * f;
-  const titel = esc(i.titel), groot = esc(i.groot);
+  // '[Case]' uit Rentman is overbodig op het bordje dat al op de kist zit (Robin, 16 dec).
+  const titel = esc(kist ? String(i.titel ?? '').replace(/\s*\[case\]\s*/gi, ' ').trim() : i.titel), groot = esc(i.groot);
   const rijen = i.eigenschappen.map(([k, v]) => [k, v]);
   // Onderregel (bijv. 'Artikelnummer GE9402') klein linksonder, zoals op de strook.
   const onder = !strook && !wand && !kist && !scan && i.onder ? `<div class="onderregel" style="font-size:${(6 * (staand ? Math.min(W / 73, H / 105) : Math.min(W / 85, H / 48))).toFixed(1)}pt">${esc(i.onder)}</div>` : '';
@@ -84,7 +86,8 @@ function bordje(i, hs) {
     ? `<div class="ft" style="font-size:${(5 * f).toFixed(1)}pt;margin-top:${mm(2.6 * f)};padding-top:${mm(1.6 * f)}">` +
       hs.voet.map(l => '<div>' + l.split('|').map(x => esc(x.trim())).join('<span class="fsep" aria-hidden="true"></span>') + '</div>').join('') + '</div>'
     : '';
-  const qrBlok = (qs) => i.geenQr ? '' : `<div class="qbox">${qrOfMelding(i.qr, qs)}${i.qr ? `<div class="qc" style="font-size:${(5.5 * f).toFixed(1)}pt;max-width:${mm(qs + 4)}">${esc(i.qr)}</div>` : ''}</div>`;
+  // Modern materiaalbordje: geen tekst onder de QR (Robin, 16 dec: overbodig, en anders een tweede code naast het kistnummer).
+  const qrBlok = (qs) => i.geenQr ? '' : `<div class="qbox">${qrOfMelding(i.qr, qs)}${i.qr && !kist ? `<div class="qc" style="font-size:${(5.5 * f).toFixed(1)}pt;max-width:${mm(qs + 4)}">${esc(i.qr)}</div>` : ''}</div>`;
 
   let main;
   if (kist) {
@@ -97,15 +100,17 @@ function bordje(i, hs) {
     const klein = H < 110 && i.sticker !== false;
     // Zonder projectsticker (speakertas): rechts een smalle kolom met nummer, gewicht en QR onder elkaar.
     const smal = i.sticker === false;
-    const kopH = 11 * f / 1.84, st = klein || i.formaat.r > 0 ? { b: 76, h: 56 } : { b: 80, h: 60 }, qs = smal ? 18 * f : klein ? 15 : i.formaat.r > 0 && i.voet ? 15 : 28;   // A5: 28 mm (Robin, 26 nov)   // B&W-deksels (ronde hoeken): precies de sticker (Robin, 16 en 23 nov)
+    const rond = !klein && i.formaat.r > 0;   // B&W 6040: krap tussen kop en voet
+    const kopH = (klein || smal || rond ? 11 : 13) * f / 1.84;   // A5: hogere titel, nu zonder [Case] (Robin, 16 dec)
+    const st = klein || i.formaat.r > 0 ? { b: 76, h: 56 } : { b: 80, h: 60 }, qs = smal ? 18 * f : klein ? 15 : i.formaat.r > 0 && i.voet ? 15 : 28;   // A5: 28 mm (Robin, 26 nov)   // B&W-deksels (ronde hoeken): precies de sticker (Robin, 16 en 23 nov)
     const gewicht = String(i.waarden?.Gewicht || '').trim();
     const gw = gewicht && /^[\d.,\s]+$/.test(gewicht) ? gewicht + ' kg' : gewicht;
     const regels = (i.lijst || []).map(r => inhoudRegel(r, true)).join('');
-    const kbot = `<div class="kbot${klein ? ' klein' : ''}${smal ? ' smal' : ''}"><div class="kgew">${groot ? `<span>${smal ? 'Exemplaar' : 'Kist'}</span><b>${groot}</b>` : ''}${gw ? `<span>Gewicht</span><b>${esc(gw)}</b>` : ''}</div>${i.qr ? qrBlok(qs) : ''}</div>`;
+    const kbot = `<div class="kbot${klein ? ' klein' : ''}${smal ? ' smal' : ''}${rond ? ' rond' : ''}"><div class="kgew">${groot ? `<span>${smal ? 'Exemplaar' : 'Kist'}</span><b>${groot}</b>` : ''}${gw ? `<span>Gewicht</span><b>${esc(gw)}</b>` : ''}</div>${i.qr ? qrBlok(qs) : ''}</div>`;
     // De naam krijgt de hele breedte; het kistnummer staat klein rechts bij het gewicht.
     main = `<div class="kkop" style="height:${mm(kopH)}">${vak('t titel', kopH * PT * 0.9, titel, 'flex:1 1 0')}</div>`
       + `<div class="krij" style="gap:${mm(5)};margin-top:${mm(2.5)}">`
-      + `<div class="klinks">${regels ? vak('klijst', klein || smal ? 12 : 18, `<div class="kgrid">${regels}</div>`, 'flex:1 1 0;justify-content:flex-start', 4) : '<div class="kleeg">Inhoud</div>'}${klein ? kbot : ''}</div>`
+      + `<div class="klinks">${regels ? vak('klijst', klein || smal ? 12 : 20, `<div class="kgrid">${regels}</div>`, 'flex:1 1 0;justify-content:flex-start', 4) : '<div class="kleeg">Inhoud</div>'}${klein ? kbot : ''}</div>`
       + `<div class="krechts" style="width:${mm(smal ? qs + 2 : st.b)}">${klein ? '' : kbot}`
       + (smal ? '' : `<div class="ksticker" style="height:${mm(st.h)}">Projectsticker</div>`) + '</div></div>'
       + voet;

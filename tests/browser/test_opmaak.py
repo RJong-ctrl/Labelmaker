@@ -511,3 +511,74 @@ class KistLijnen(PaginaTest):
         self.assertEqual(len(r['diktes']), 1)                  # één lijndikte
         self.assertEqual(r['bordAchtergrond'], 'rgb(255, 255, 255)')
         self.assertEqual(self.fouten, [])
+
+
+class KistModernLeesbaar(PaginaTest):
+    """Modern materiaalbordje (Robin, 16 dec): kistnummer en gewicht groot, labels min. 8 pt, geen tekst onder de QR,
+    geen '[Case]' in de titel, smallere grijze band, inhoud mag groter."""
+    app_starten = False
+
+    def setUp(self):
+        super().setUp()
+        self.laad_voorbeeld()
+
+    def teken(self, sjabloon):
+        return self.pagina.evaluate("""async (sjabloon) => {
+            const { opmaak, sj, S } = window.T;
+            document.body.innerHTML = '';
+            const art = { id: 'x', naam: 'Neutrik DMX splitter [Case]', code: '*LI1234', qr: 'NeutrDotWW-C01' };
+            const el = opmaak.teken(sj.vul(S[sjabloon], art, { Kistnummer: 'DSL01', Gewicht: '46',
+                Inhoud: '1 Neutrik splitter 8-weg\\n1 Beugel\\n2 Quicktrigger\\n1 Voedingskabel' }, 'NeutrDotWW-C01'));
+            document.body.appendChild(el);
+            await opmaak.pasAan(el);
+            const mm = el.getBoundingClientRect().width / sj.DSL_SJABLONEN.find(s => s.id === sjabloon).formaat.b;
+            const pt = (e) => parseFloat(getComputedStyle(e).fontSize) * 0.75;
+            const box = el.getBoundingClientRect(), fouten = [];
+            for (const e of el.querySelectorAll('.kgew *, .qbox, .fb>span')) {
+                const r = e.getBoundingClientRect();
+                if (r.right > box.right + 1 || r.bottom > box.bottom + 1) fouten.push('buiten bordje: ' + e.className);
+            }
+            for (const b of el.querySelectorAll('.fb')) {
+                const s = b.firstElementChild;
+                if (s && s.textContent && (s.scrollWidth > b.clientWidth + 1 || s.offsetHeight > b.clientHeight + 1)) fouten.push('loopt over: ' + b.className);
+            }
+            const st = el.querySelector('.ksticker')?.getBoundingClientRect(), ft = el.querySelector('.ft')?.getBoundingClientRect();
+            if (st && ft && st.bottom > ft.top + 1) fouten.push('projectsticker over de voet');
+            const kgew = el.querySelector('.kgew');
+            if (kgew.scrollWidth > kgew.clientWidth + 1) fouten.push('kgew te breed');
+            return {
+                titel: el.querySelector('.titel').textContent,
+                waarden: [...el.querySelectorAll('.kgew b')].map(pt),
+                labels: [...el.querySelectorAll('.kgew span')].map(pt),
+                qc: el.querySelectorAll('.qc').length,
+                qr: !!el.querySelector('.qq svg'),
+                band: el.querySelector('.band.vlak').getBoundingClientRect().width / mm,
+                regel: pt(el.querySelector('.kr .kt')),
+                fouten,
+            };
+        }""", sjabloon)
+
+    def test_a5_groot_en_rustig(self):
+        r = self.teken('kist-modern')
+        self.assertEqual(r['titel'], 'Neutrik DMX splitter')
+        self.assertEqual(len(r['waarden']), 2)
+        for w in r['waarden']:
+            self.assertGreaterEqual(w, 24)
+        for l in r['labels']:
+            self.assertGreaterEqual(l, 8)
+        self.assertEqual(r['qc'], 0)
+        self.assertTrue(r['qr'])
+        self.assertLess(r['band'], 18)
+        self.assertGreater(r['regel'], 18)
+        self.assertEqual(r['fouten'], [])
+        self.assertEqual(self.fouten, [])
+
+    def test_kleine_bordjes_passen(self):
+        for s in ('kist-bw1000', 'kist-bw6040', 'speakertas'):
+            with self.subTest(s):
+                r = self.teken(s)
+                self.assertEqual(r['qc'], 0)
+                self.assertEqual(r['titel'], 'Neutrik DMX splitter')
+                for l in r['labels']:
+                    self.assertGreaterEqual(l, 8)
+                self.assertEqual(r['fouten'], [])
