@@ -563,7 +563,7 @@ class KistModernLeesbaar(PaginaTest):
         self.assertEqual(r['titel'], 'Neutrik DMX splitter')
         self.assertEqual(len(r['waarden']), 2)
         for w in r['waarden']:
-            self.assertGreaterEqual(w, 24)
+            self.assertEqual(round(w), 18)   # Robin, 16 dec: 26 pt was te groot
         for l in r['labels']:
             self.assertGreaterEqual(l, 8)
         self.assertEqual(r['qc'], 0)
