@@ -574,8 +574,8 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
         const span=root.createElement('span');
         span.dataset.status=info?.status||'unknown';
         const tekst={found:'Herkend door Windows',missing:'Niet beschikbaar',unset:'Niet ingesteld',unknown:'Status onbekend'};
-        span.textContent=label+': '+(info?.naam?info.naam+' — ':'')+tekst[span.dataset.status];
-        span.title=span.textContent+(info?.status==='found'?' (fysieke online-status niet gegarandeerd)':'');
+        span.textContent=label+': '+(info?.status==='found'?info.naam:(info?.naam?info.naam+' — ':'')+tekst[span.dataset.status]);
+        span.title=span.textContent+(info?.status==='found'?' — Herkend door Windows (fysieke online-status niet gegarandeerd)':'');
         return span;
       }));
       for(const [p,id] of [['label','printLabel'],['a4','printA4']]){
