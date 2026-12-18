@@ -28,6 +28,11 @@ try {
     foreach ($dir in @('desktop','v2')) {
         Get-ChildItem -LiteralPath (Join-Path $src $dir) -Force | Where-Object { $_.Name -notin @('node_modules','dist','.git') } | Copy-Item -Destination (Join-Path $root $dir) -Recurse -Force
     }
+    # Startscript bijwerken; lokale gegevens en instellingen blijven onaangeroerd.
+    $startScript = Join-Path $src 'Start Labelmaker.cmd'
+    if (Test-Path -LiteralPath $startScript) {
+        Copy-Item -LiteralPath $startScript -Destination $root -Force
+    }
     if ($install) {
         Push-Location (Join-Path $root 'desktop')
         try {
