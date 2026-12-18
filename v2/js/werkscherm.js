@@ -624,5 +624,7 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
   await vernieuw(false);
   if (waarschuwing) melding(waarschuwing, true);
   (paneel === 'maken' ? $('makenZoek') : $('zoek'))?.focus();
+  // Desktop opent direct met het volledige sjabloonoverzicht, eenmaal per start.
+  if (window.labelmakerDesktop && paneel === 'maken' && location.hash !== '#beheer') maken.kiesvenster();
   return { vernieuw, melding };
 }
