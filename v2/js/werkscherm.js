@@ -517,6 +517,39 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
     maken?.vernieuw();
   }
 
+  // Desktoptestset: tijdelijke losse items, nooit de echte artikelbasis aanpassen.
+  if (window.labelmakerDesktop && $('desktopTests')) {
+    const knop = $('desktopTests');
+    knop.hidden = false;
+    knop.addEventListener('click', async () => {
+      knop.disabled = true;
+      const voorbeelden = [
+        ['qrlabel','QR-label','TEST-QR-01','A-01',1],
+        ['qrlabel-half','Half label','TEST-QR-02','A-02',2],
+        ['locatie','Locatielabel','TEST-LOC-01','TEST-A-03',1],
+        ['kist-modern','Flightcase LED spot','TEST-CASE-01','B-01',1],
+        ['kist-bw1000','B&W case 1000','TEST-CASE-02','B-02',1],
+        ['kist-bw6040','B&W case 6040','TEST-CASE-03','B-03',1]
+      ];
+      let toegevoegd = 0;
+      try {
+        for (const [sid,naam,qr,locatie,aantal] of voorbeelden) {
+          const sj = sjabloon(sid);
+          if (!sj || !['label','a4'].includes(sj.printer)) continue;
+          const id = 'desktop-test-' + sid;
+          if (st.vel.label.some(i=>i.artikel===id) || st.vel.a4.some(i=>i.artikel===id) || E().artikelen.some(a=>(a.id||a.code)===id)) continue;
+          await model.zetLosItem({id,naam:'TEST - '+naam,code:qr,qr,locatie,exemplaren:[],tijdelijk:true,soort:'bulk',type:'Los item',map:'Losse items',pad:'',combinatie:false,aantal:0,sjabloon:sid});
+          if (sj.printer==='a4') await model.zetAanvulling(id,{Kistnummer:qr,Gewicht:'12,5',Inhoud:'2 LED spots\n2 Voedingskabels\n1 Handleiding'});
+          voegToe(sj.printer,{sjabloon:sid,artikel:id,qr,aantal});
+          toegevoegd++;
+        }
+        await bewaarVel();
+        indexeer(); st.tab='label'; bewaarInst(); tekenVel();
+        melding(toegevoegd ? 'Testvoorbeelden toegevoegd. Bekijk Citizen en A4; printen gebeurt alleen op jouw verzoek.' : 'Testvoorbeelden staan al op het printvel of zijn niet beschikbaar.');
+      } catch(e) { indexeer(); tekenVel(); opslagFout(e); }
+      finally { knop.disabled=false; }
+    });
+  }
   await vernieuw(false);
   if (waarschuwing) melding(waarschuwing, true);
   (paneel === 'maken' ? $('makenZoek') : $('zoek'))?.focus();
