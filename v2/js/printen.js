@@ -164,8 +164,12 @@ export async function print(printer, items, context, { alleenEerste = false } = 
   doel.dataset.printer = printer;
   await pasVellenAan(vellen);
   const info = printerInfo(printer, context);
-  if (!(await vraag(info.tekst))) return false;
+  if (!(await vraag(window.labelmakerDesktop ? 'Printen naar de ingestelde Windows-printer?' : info.tekst))) return false;
   document.getElementById('papier').textContent = info.papier;
+  if (window.labelmakerDesktop) {
+    await document.fonts.ready;
+    return await window.labelmakerDesktop.print(printer, printer === 'label' ? labelFormaat(context) : null);
+  }
   window.print();
   return true;
 }
