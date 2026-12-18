@@ -435,6 +435,6 @@ export function standaardSjabloon(artikel, actie, regels = DSL_REGELS) {
   if (regel) return regel.sjabloon;
   // Kist met bekende inhoud (uit de exemplaren-export): het materiaalbordje.
   const kist = regels.standaard?.kist ?? DSL_REGELS.standaard.kist;
-  if (kist && Object.values(artikel.kisten || {}).some(k => k?.inhoud)) return kist;
+  if (kist && (artikel.combinatie || Object.keys(artikel.kisten || {}).length)) return kist;
   return regels.standaard.bordje;
 }
