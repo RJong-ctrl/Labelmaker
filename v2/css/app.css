@@ -241,3 +241,11 @@ dialog.sjabloonkeuze .tegel.gekozen{border-color:var(--accent)}
 @keyframes toast-loop{from{transform:translateX(-100%)}to{transform:translateX(320%)}}
 @media(prefers-reduced-motion:reduce){.toast-icoon,.toast-voortgang::after{animation:none!important}}
 @media print{#desktopToasts{display:none!important}}
+
+/* Desktop: volledig sjabloonoverzicht in een breed, compact dialoogvenster. */
+dialog.dsl-compact-kiezer{width:min(1120px,96vw);max-width:96vw;max-height:92vh}
+.dsl-compact-kiezer .tegelgroep{margin-bottom:5px}
+.dsl-compact-kiezer .tegels{gap:5px}
+.dsl-compact-kiezer .tegels .tegel{width:108px;min-height:84px;padding:3px;gap:2px;font-size:11px}
+.dsl-compact-kiezer .tegel .duim{height:60px}
+.dsl-compact-kiezer .subkop{margin:2px 0;font-size:11px}

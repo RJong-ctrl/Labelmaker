@@ -3,7 +3,7 @@
 // BELANGRIJK: verander VERSIE bij elke wijziging in een bestand van de app, anders blijven
 // bezoekers de oude bestanden uit hun cache houden. De lijst BESTANDEN moet alle bestanden
 // van de app bevatten (tests/unit/sw_bestanden.test.mjs controleert dat); data/ hoort er niet in.
-const VERSIE = '20261218-1730';
+const VERSIE = '20261218-1800';
 const CACHE = `labelmaker-${VERSIE}`;
 
 // Paden relatief aan deze sw.js (dus aan de map van de app).
@@ -20,6 +20,9 @@ const BESTANDEN = [
   'fonts/jost-500.woff',
   'fonts/jost-700.woff',
   'fonts/LEESMIJ.txt',
+  'fonts/LiberationSans-Regular.ttf',
+  'fonts/LiberationSans-Bold.ttf',
+  'fonts/OFL-Liberation.txt',
   'fonts/OFL-Barlow.txt',
   'fonts/OFL-Jost.txt',
   'js/afleiden.js',

@@ -104,13 +104,6 @@ export function startMaken(root, h) {
 
   function tekenTegels() {
     bewaarConcept();   // terug bij het begin: geen concept meer
-    if(desktop){
-      const tegel=s=>`<div class="dsl-tegelvak"><button type="button" class="tegel" data-tegel="${esc(s.id)}"><span class="duim" data-duim="${esc(s.id)}"></span><span class="tnaam">${esc(s.naam)}</span><small>${esc(s.formaat.b)} × ${esc(s.formaat.h)} mm</small></button><button type="button" class="dsl-ster" data-favoriet="${esc(s.id)}" aria-label="Favoriet: ${esc(s.naam)}" aria-pressed="${voorkeur.favoriet.includes(s.id)}">${voorkeur.favoriet.includes(s.id)?'★':'☆'}</button></div>`;
-      const groep=(naam,lijst)=>lijst.length?`<section class="tegelgroep"><h3 class="tegelkop">${esc(naam)}</h3><div class="tegels">${lijst.map(tegel).join('')}</div></section>`:'';
-      const selectie=ids=>ids.map(id=>h.sjabloon(id)).filter(Boolean);
-      doel.innerHTML=zoekveld()+artikelChip(m.artikel)+'<h2 class="dsl-startkop">Wat wil je maken?</h2><div id="makenTegels" class="sjabloonkeuze dsl-inline">'+groep('Favorieten',selectie(voorkeur.favoriet))+groep('Recent gebruikt',selectie(voorkeur.recent))+perGroep().map(([g,subs])=>groep(groepTitel(g),subs.flatMap(([,lijst])=>lijst))).join('')+'</div>';
-      tekenDuimen();tekenVoorbeeld();return;
-    }
     doel.innerHTML = zoekveld() + artikelChip(m.artikel)
       + '<div class="kiesblok"><button type="button" id="makenKies" class="primary">Sjabloon kiezen</button>'
       + '<p class="hint">Bij een gescand artikel wordt het sjabloon automatisch gekozen.</p></div>';
@@ -123,7 +116,7 @@ export function startMaken(root, h) {
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.id = 'sjabloonVenster';
-      dlg.className = 'sjabloonkeuze';
+      dlg.className = 'sjabloonkeuze' + (desktop ? ' dsl-compact-kiezer' : '');
       dlg.setAttribute('aria-labelledby', 'sjabloonVensterKop');
       (root.body || document.body).appendChild(dlg);
       dlg.addEventListener('click', (e) => {
@@ -134,7 +127,7 @@ export function startMaken(root, h) {
         kiesTegel(tegel.dataset.tegel);
       });
     }
-    const tegel = (s) => `<button type="button" class="tegel${s.id === m.sjabloonId ? ' gekozen' : ''}" data-tegel="${esc(s.id)}"><span class="duim" data-duim="${esc(s.id)}"></span><span class="tnaam">${esc(s.naam)}</span></button>`;
+    const tegel = (s) => `<button type="button" class="tegel${s.id === m.sjabloonId ? ' gekozen' : ''}" data-tegel="${esc(s.id)}"><span class="duim" data-duim="${esc(s.id)}"></span><span class="tnaam">${desktop && voorkeur.favoriet.includes(s.id) ? '★ ' : ''}${esc(s.naam)}</span></button>`;
     // Met een artikel: bovenaan 'Automatisch' (het sjabloon dat bij het artikel hoort).
     const auto = m.artikel ? `<section class="tegelgroep"><h3 class="tegelkop">Bij dit artikel</h3><div class="subgroepen"><div class="subgroep"><div class="tegels">`
       + `<button type="button" class="tegel auto${m.sjabloonId === 'auto' ? ' gekozen' : ''}" data-tegel="auto"><span class="tnaam"><b>Automatisch</b><br>volgt het artikel</span></button></div></div></div></section>` : '';
