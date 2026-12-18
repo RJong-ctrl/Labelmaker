@@ -1,9 +1,10 @@
-const { app, BrowserWindow, protocol, net, Menu, dialog } = require('electron');
+const { app, BrowserWindow, protocol, net, Menu, dialog, ipcMain } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { bestandspad } = require('./paden.cjs');
-const { printerMenu } = require('./printers.cjs');
+const { printOpties } = require('./direct-print.cjs');
+const { lees, printerMenu } = require('./printers.cjs');
 
 protocol.registerSchemesAsPrivileged([{scheme:'labelmaker', privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
 const oorsprong = 'labelmaker://app';
@@ -37,9 +38,24 @@ app.whenReady().then(async()=>{
       return await net.fetch(pathToFileURL(bestandspad(map,url.pathname==='/'?'/index.html':url.pathname)).href);
     } catch { return new Response(null,{status:404}); }
   });
-  venster = new BrowserWindow({width:1440,height:900,minWidth:800,minHeight:600,webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true}});
+  venster = new BrowserWindow({width:1440,height:900,minWidth:800,minHeight:600,webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,preload:path.join(__dirname,'preload.cjs')}});
   venster.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   venster.webContents.on('will-navigate',(e,url)=>{if(!url.startsWith(oorsprong+'/')) e.preventDefault();});
+  let bezig=false;
+  ipcMain.handle('labelmaker:print',async(event,soort,maat)=>{
+    if(event.sender!==venster.webContents || event.senderFrame!==venster.webContents.mainFrame || event.senderFrame.url!==oorsprong+'/index.html') return false;
+    if(bezig) return false;
+    bezig=true;
+    try {
+      const printers=await venster.webContents.getPrintersAsync();
+      const opties=printOpties(soort,lees(app.getPath('userData')),printers,maat);
+      await new Promise((ok,mis)=>venster.webContents.print(opties,(succes,reden)=>succes?ok():mis(new Error(reden||'Printopdracht mislukt.'))));
+      return true;
+    } catch(e) {
+      await dialog.showMessageBox(venster,{type:'error',message:'Printen mislukt',detail:String(e.message)});
+      return false;
+    } finally {bezig=false;}
+  });
   menu();
   autoUpdater.autoDownload=true;
   autoUpdater.autoInstallOnAppQuit=true;
