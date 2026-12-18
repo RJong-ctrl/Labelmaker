@@ -222,3 +222,22 @@ dialog.sjabloonkeuze .tegel.gekozen{border-color:var(--accent)}
 #desktopStatus [data-status="found"]::before{background:var(--ok)}
 #desktopStatus [data-status="missing"]{color:var(--err);font-weight:600}
 #desktopStatus [data-status="missing"]::before{background:var(--err)}
+
+/* Tijdelijke printtaken rechtsonder, buiten het drukwerk. */
+#desktopToasts{position:fixed;right:16px;bottom:48px;display:flex;flex-direction:column;gap:8px;width:min(350px,calc(100vw - 32px));z-index:90;pointer-events:none}
+.desktop-toast{position:relative;display:flex;align-items:center;gap:12px;padding:14px 12px 16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:5px;box-shadow:0 6px 24px #0003;overflow:hidden;pointer-events:auto}
+.toast-tekst{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.toast-tekst span{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.toast-icoon{width:24px;height:24px;flex:none;display:grid;place-items:center;border:2px solid var(--line);border-radius:50%;font-weight:700}
+[data-fase="busy"] .toast-icoon{border-top-color:var(--dsl-link);animation:toast-draai .8s linear infinite}
+[data-fase="done"] .toast-icoon{color:var(--ok);border-color:var(--ok)}
+[data-fase="error"] .toast-icoon{color:var(--err);border-color:var(--err)}
+.desktop-toast button{padding:2px 6px;background:transparent}
+.toast-voortgang{position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--line)}
+.toast-voortgang::after{content:'';display:block;height:100%;width:32%;background:var(--dsl-link);animation:toast-loop 1.3s ease-in-out infinite}
+[data-fase="done"] .toast-voortgang::after,[data-fase="error"] .toast-voortgang::after{animation:none;width:100%;background:var(--ok)}
+[data-fase="error"] .toast-voortgang::after{background:var(--err)}
+@keyframes toast-draai{to{transform:rotate(360deg)}}
+@keyframes toast-loop{from{transform:translateX(-100%)}to{transform:translateX(320%)}}
+@media(prefers-reduced-motion:reduce){.toast-icoon,.toast-voortgang::after{animation:none!important}}
+@media print{#desktopToasts{display:none!important}}
