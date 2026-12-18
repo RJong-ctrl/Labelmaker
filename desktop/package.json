@@ -1,0 +1,46 @@
+{
+  "name": "labelmaker-desktop",
+  "version": "2.0.0",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never",
+    "test": "node --test *.test.cjs"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "nl.labelmaker.desktop",
+    "productName": "Labelmaker",
+    "files": [
+      "*.cjs",
+      "!*.test.cjs"
+    ],
+    "extraResources": [
+      {
+        "from": "../v2",
+        "to": "v2"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "RJong-ctrl",
+        "repo": "Labelmaker"
+      }
+    ]
+  }
+}
