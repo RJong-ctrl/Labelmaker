@@ -63,6 +63,16 @@ app.whenReady().then(async()=>{
     const template=soort==='printers'?items[0].submenu:items;
     Menu.buildFromTemplate(template).popup({window:venster}); return true;
   });
+  ipcMain.handle('labelmaker:printerstatus',async event=>{
+    if(!vertrouwd(event)) throw new Error('Ongeldige aanvraag');
+    const keuzes=lees(app.getPath('userData'));
+    const printers=await venster.webContents.getPrintersAsync();
+    return Object.fromEntries(['label','a4','a3'].map(soort=>{
+      const naam=keuzes[soort]||'';
+      const printer=printers.find(p=>p.name===naam);
+      return [soort,{naam,status:!naam?'unset':printer?'found':'missing'}];
+    }));
+  });
   let bezig=false;
   ipcMain.handle('labelmaker:print',async(event,soort,maat)=>{
     if(event.sender!==venster.webContents || event.senderFrame!==venster.webContents.mainFrame || event.senderFrame.url.split('#')[0]!==oorsprong+'/index.html') return false;
