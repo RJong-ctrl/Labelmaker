@@ -43,7 +43,7 @@ app.whenReady().then(async()=>{
   venster.webContents.on('will-navigate',(e,url)=>{if(!url.startsWith(oorsprong+'/')) e.preventDefault();});
   let bezig=false;
   ipcMain.handle('labelmaker:print',async(event,soort,maat)=>{
-    if(event.sender!==venster.webContents || event.senderFrame!==venster.webContents.mainFrame || event.senderFrame.url!==oorsprong+'/index.html') return false;
+    if(event.sender!==venster.webContents || event.senderFrame!==venster.webContents.mainFrame || event.senderFrame.url.split('#')[0]!==oorsprong+'/index.html') return false;
     if(bezig) return false;
     bezig=true;
     try {
