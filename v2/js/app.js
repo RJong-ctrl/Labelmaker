@@ -5,6 +5,28 @@ import { laadModel } from './model.js';
 import { start } from './werkscherm.js';
 import { profielen, huidigProfiel } from './profielen.js';
 
+// Desktop: de bestaande lichte en donkere CSS-paletten gebruiken; geen wijziging aan drukwerk.
+if (window.labelmakerDesktop) {
+  const knop = document.getElementById('desktopThema');
+  const keuzes = ['system','light','dark'];
+  const namen = {system:'Systeem',light:'Licht',dark:'Donker'};
+  let thema = 'system';
+  try { const bewaard = localStorage.getItem('labelmakerDesktopThema'); if (keuzes.includes(bewaard)) thema = bewaard; } catch {}
+  const toonThema = () => {
+    if (thema === 'system') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = thema;
+    knop.textContent = 'Weergave: ' + namen[thema];
+    knop.setAttribute('aria-label','Weergave: '+namen[thema]+'. Klik om te wijzigen.');
+  };
+  knop.hidden = false;
+  toonThema();
+  knop.addEventListener('click',()=>{
+    thema = keuzes[(keuzes.indexOf(thema)+1)%keuzes.length];
+    try { localStorage.setItem('labelmakerDesktopThema',thema); } catch {}
+    toonThema();
+  });
+}
+
 const profielId = huidigProfiel();
 const profiel = profielen().find(p => p.id === profielId);
 
