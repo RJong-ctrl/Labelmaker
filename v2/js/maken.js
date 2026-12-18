@@ -545,5 +545,5 @@ export function startMaken(root, h) {
 
   if (!desktop) herstelConcept();
   tekenFormulier();
-  return { laad, reset, scan, vernieuw: tekenFormulier };
+  return { laad, reset, scan, vernieuw: tekenFormulier, kiesvenster };
 }
