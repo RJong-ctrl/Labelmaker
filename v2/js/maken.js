@@ -20,6 +20,17 @@ const norm = (s) => String(s ?? '').toLowerCase().replace(/×/g, 'x').replace(/,
  */
 export function startMaken(root, h) {
   const doel = root.getElementById('maken');
+  const desktop = !!window.labelmakerDesktop;
+  const voorkeurSleutel = 'dsl-sjablonen-'+(h.profielId||'dsl');
+  let voorkeur = {favoriet:[],recent:[]};
+  try { const v=JSON.parse(localStorage.getItem(voorkeurSleutel)||'null'); if(v) voorkeur={favoriet:Array.isArray(v.favoriet)?v.favoriet:[],recent:Array.isArray(v.recent)?v.recent:[]}; } catch {}
+  const bewaarVoorkeur=()=>{try{localStorage.setItem(voorkeurSleutel,JSON.stringify(voorkeur));}catch{}};
+  function kiesTegel(id) {
+    if(id!=='auto'&&!h.sjabloon(id)) return;
+    if(desktop&&id!=='auto'){voorkeur.recent=[id,...voorkeur.recent.filter(x=>x!==id)].slice(0,6);bewaarVoorkeur();}
+    m.sjabloonId=id;m.kiezen=false;tekenFormulier();
+    root.querySelector('#makenVelden input, #makenVelden textarea, #makenVelden select')?.focus();
+  }
   const m = { kiezen: false, onthouden: {}, artikel: null, sjabloonId: 'auto', waarden: {}, bewerkt: new Set(), qr: '', qrBewerkt: false, geenQr: false, qrVorig: '', vanRij: null, perExemplaar: false, aantal: 1 };
 
   const sjabloonId = () => (m.sjabloonId !== 'auto' ? m.sjabloonId
@@ -93,6 +104,13 @@ export function startMaken(root, h) {
 
   function tekenTegels() {
     bewaarConcept();   // terug bij het begin: geen concept meer
+    if(desktop){
+      const tegel=s=>`<div class="dsl-tegelvak"><button type="button" class="tegel" data-tegel="${esc(s.id)}"><span class="duim" data-duim="${esc(s.id)}"></span><span class="tnaam">${esc(s.naam)}</span><small>${esc(s.formaat.b)} × ${esc(s.formaat.h)} mm</small></button><button type="button" class="dsl-ster" data-favoriet="${esc(s.id)}" aria-label="Favoriet: ${esc(s.naam)}" aria-pressed="${voorkeur.favoriet.includes(s.id)}">${voorkeur.favoriet.includes(s.id)?'★':'☆'}</button></div>`;
+      const groep=(naam,lijst)=>lijst.length?`<section class="tegelgroep"><h3 class="tegelkop">${esc(naam)}</h3><div class="tegels">${lijst.map(tegel).join('')}</div></section>`:'';
+      const selectie=ids=>ids.map(id=>h.sjabloon(id)).filter(Boolean);
+      doel.innerHTML=zoekveld()+artikelChip(m.artikel)+'<h2 class="dsl-startkop">Wat wil je maken?</h2><div id="makenTegels" class="sjabloonkeuze dsl-inline">'+groep('Favorieten',selectie(voorkeur.favoriet))+groep('Recent gebruikt',selectie(voorkeur.recent))+perGroep().map(([g,subs])=>groep(groepTitel(g),subs.flatMap(([,lijst])=>lijst))).join('')+'</div>';
+      tekenDuimen();tekenVoorbeeld();return;
+    }
     doel.innerHTML = zoekveld() + artikelChip(m.artikel)
       + '<div class="kiesblok"><button type="button" id="makenKies" class="primary">Sjabloon kiezen</button>'
       + '<p class="hint">Bij een gescand artikel wordt het sjabloon automatisch gekozen.</p></div>';
@@ -113,9 +131,7 @@ export function startMaken(root, h) {
         const tegel = e.target.closest('[data-tegel]');
         if (!tegel) return;
         dlg.close();
-        m.sjabloonId = tegel.dataset.tegel; m.kiezen = false;
-        tekenFormulier();
-        root.querySelector('#makenVelden input, #makenVelden textarea, #makenVelden select')?.focus();
+        kiesTegel(tegel.dataset.tegel);
       });
     }
     const tegel = (s) => `<button type="button" class="tegel${s.id === m.sjabloonId ? ' gekozen' : ''}" data-tegel="${esc(s.id)}"><span class="duim" data-duim="${esc(s.id)}"></span><span class="tnaam">${esc(s.naam)}</span></button>`;
@@ -521,6 +537,10 @@ export function startMaken(root, h) {
     }
   });
   doel.addEventListener('click', (e) => {
+    const ster=e.target.closest('[data-favoriet]');
+    if(ster&&desktop){const id=ster.dataset.favoriet;voorkeur.favoriet=voorkeur.favoriet.includes(id)?voorkeur.favoriet.filter(x=>x!==id):[...voorkeur.favoriet,id];bewaarVoorkeur();tekenTegels();return;}
+    const tegel=e.target.closest('[data-tegel]');
+    if(tegel&&desktop){kiesTegel(tegel.dataset.tegel);return;}
     const li = e.target.closest('#makenTreffers li');
     if (li) { koppel(h.perId().get(li.dataset.id)); return; }
     if (e.target.closest('#makenKies, #makenSoort')) { kiesvenster(); return; }
@@ -530,7 +550,7 @@ export function startMaken(root, h) {
     if (e.target.closest('#makenOpVel')) opVel().catch(err => h.melding('Op het printvel zetten mislukt: ' + err.message, true));
   });
 
-  herstelConcept();
+  if (!desktop) herstelConcept();
   tekenFormulier();
   return { laad, reset, scan, vernieuw: tekenFormulier };
 }
