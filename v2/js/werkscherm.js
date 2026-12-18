@@ -301,16 +301,47 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
     melding(bestaand ? `Los item "${item.naam}" bijgewerkt.` : `Los item "${item.naam}" gemaakt en aangevinkt. Kies nu Bordje of strook, QR-label of Locatielabel.`);
   }
 
+  // Voortgang is onbepaald: Windows geeft geen betrouwbare percentages terug.
+  function printToast(printer, aantal, eerste) {
+    if (!window.labelmakerDesktop) return () => {};
+    const vak=$('desktopToasts');
+    if(!vak) return () => {};
+    const kaart=root.createElement('div');
+    kaart.className='desktop-toast';
+    kaart.dataset.fase='busy';
+    const icoon=root.createElement('span');icoon.className='toast-icoon';icoon.setAttribute('aria-hidden','true');
+    const tekst=root.createElement('div');tekst.className='toast-tekst';
+    const kop=root.createElement('strong');
+    const detail=root.createElement('span');
+    const sluit=root.createElement('button');sluit.type='button';sluit.textContent='×';sluit.setAttribute('aria-label','Melding sluiten');sluit.hidden=true;
+    const balk=root.createElement('div');balk.className='toast-voortgang';balk.setAttribute('aria-hidden','true');
+    const naam=printerStatus?.[printer]?.naam||(printer==='label'?'Citizen':'A4');
+    const omschrijving=eerste?'Eerste '+(printer==='label'?'label':'vel'):aantal+' '+(aantal===1?'item':'items');
+    kop.textContent='Printopdracht voorbereiden…';detail.textContent=naam+' · '+omschrijving;
+    tekst.append(kop,detail);kaart.append(icoon,tekst,sluit,balk);vak.append(kaart);
+    sluit.addEventListener('click',()=>kaart.remove());
+    const begin=Date.now();
+    return (fase)=>{
+      if(fase==='sending'){kop.textContent='Naar printer versturen…';return;}
+      kaart.dataset.fase=fase?'done':'error';
+      icoon.textContent=fase?'✓':'!';
+      kop.textContent=fase?'Printopdracht verstuurd':'Printen mislukt';
+      detail.textContent=naam+(fase?' · Overgedragen aan Windows':' · Controleer de printer');
+      sluit.hidden=false;
+      setTimeout(()=>kaart.remove(),Math.max(0,800-(Date.now()-begin))+(fase?3200:8000));
+    };
+  }
   let printBezig = false;
   async function printen(printer, alleenEerste = false) {
     const items = st.vel[printer];
     if (!som(items) || printBezig) return;
     if (!printerGereed(printer)) { melding('Printer niet beschikbaar of nog niet ingesteld.', true); return; }
     printBezig = true;
-    let gelukt;
-    try { gelukt = await print(printer, items, context(), { alleenEerste }); }
-    finally { printBezig = false; }
-    if (gelukt && window.labelmakerDesktop) melding('Printopdracht naar Windows verstuurd.');
+    let gelukt=false;
+    const toast=printToast(printer,som(items),alleenEerste);
+    try { gelukt = await print(printer, items, context(), { alleenEerste, voortgang:toast }); }
+    catch(e){melding('Printen mislukt: '+(e?.message||e),true);}
+    finally { printBezig = false; toast(!!gelukt); }
     if (!gelukt || alleenEerste) return;
     const tijd = Date.now();
     const regels = items.map(it => ({ ...it, tijd }));
