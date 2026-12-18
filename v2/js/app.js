@@ -7,6 +7,7 @@ import { profielen, huidigProfiel } from './profielen.js';
 
 // Desktop: de bestaande lichte en donkere CSS-paletten gebruiken; geen wijziging aan drukwerk.
 if (window.labelmakerDesktop) {
+  document.documentElement.dataset.desktop='1';
   const knop = document.getElementById('desktopThema');
   const pictogram = inhoud => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inhoud+'</svg>';
   const iconen = {
