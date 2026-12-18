@@ -3,6 +3,7 @@ const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { bestandspad } = require('./paden.cjs');
+const { printerMenu } = require('./printers.cjs');
 
 protocol.registerSchemesAsPrivileged([{scheme:'labelmaker', privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
 const oorsprong = 'labelmaker://app';
@@ -15,6 +16,7 @@ function menu() {
       {label:'Update installeren en herstarten',enabled:updateKlaar,click:()=>autoUpdater.quitAndInstall()},
       {type:'separator'},{role:'quit',label:'Afsluiten'}
     ]},
+    printerMenu(venster, app, dialog, menu),
     {label:'Beeld',submenu:[{role:'reload'},{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}]}
   ]));
 }
