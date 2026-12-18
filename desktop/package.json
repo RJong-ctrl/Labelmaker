@@ -29,7 +29,8 @@
       }
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "../v2/assets/app-icon.ico"
     },
     "nsis": {
       "oneClick": false,

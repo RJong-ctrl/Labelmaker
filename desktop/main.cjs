@@ -38,7 +38,7 @@ app.whenReady().then(async()=>{
       return await net.fetch(pathToFileURL(bestandspad(map,url.pathname==='/'?'/index.html':url.pathname)).href);
     } catch { return new Response(null,{status:404}); }
   });
-  venster = new BrowserWindow({width:1440,height:900,minWidth:800,minHeight:600,autoHideMenuBar:true,titleBarStyle:'hidden',titleBarOverlay:{color:'#EDF1F5',symbolColor:'#152333',height:36},webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,preload:path.join(__dirname,'preload.cjs')}});
+  venster = new BrowserWindow({icon:path.join(map,'assets','app-icon.ico'),width:1440,height:900,minWidth:800,minHeight:600,autoHideMenuBar:true,titleBarStyle:'hidden',titleBarOverlay:{color:'#EDF1F5',symbolColor:'#152333',height:36},webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,preload:path.join(__dirname,'preload.cjs')}});
   venster.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   venster.webContents.on('will-navigate',(e,url)=>{if(!url.startsWith(oorsprong+'/')) e.preventDefault();});
   Menu.setApplicationMenu(null);
