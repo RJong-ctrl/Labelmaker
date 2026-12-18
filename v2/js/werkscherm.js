@@ -307,6 +307,7 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
     let gelukt;
     try { gelukt = await print(printer, items, context(), { alleenEerste }); }
     finally { printBezig = false; }
+    if (gelukt && window.labelmakerDesktop) melding('Printopdracht naar Windows verstuurd.');
     if (!gelukt || alleenEerste) return;
     const tijd = Date.now();
     const regels = items.map(it => ({ ...it, tijd }));
@@ -479,7 +480,7 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
   }
 
   // ---------- panelen: Maken (standaard) en Lijst ----------
-  let paneel = inst.paneel === 'lijst' ? 'lijst' : 'maken';
+  let paneel = !window.labelmakerDesktop && inst.paneel === 'lijst' ? 'lijst' : 'maken';
   function zetPaneel(p) {
     if (paneel === p && !$('maken').hidden === (p === 'maken')) return;
     paneel = p;
@@ -550,6 +551,11 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
       finally { knop.disabled=false; }
     });
   }
+  if(window.labelmakerDesktop) root.addEventListener('keydown',e=>{
+    if(!e.ctrlKey||e.altKey||e.shiftKey||e.repeat||location.hash==='#beheer'||root.querySelector('dialog[open]')) return;
+    if(e.key.toLowerCase()==='n'){e.preventDefault();zetPaneel('maken');maken.reset();}
+    if(e.key.toLowerCase()==='p'){e.preventDefault();printen(st.tab);}
+  });
   await vernieuw(false);
   if (waarschuwing) melding(waarschuwing, true);
   (paneel === 'maken' ? $('makenZoek') : $('zoek'))?.focus();
