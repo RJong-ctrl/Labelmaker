@@ -194,3 +194,24 @@ dialog.sjabloonkeuze .tegel.gekozen{border-color:var(--accent)}
 .desktopActies button{display:grid;place-items:center;width:32px;height:28px;padding:0;border:1px solid transparent;background:transparent;-webkit-app-region:no-drag}
 .desktopActies button:hover{background:var(--panel);border-color:var(--line)}
 @media print{#desktopTitel{display:none!important}}
+
+/* DSL desktop: softwarepalet, onafhankelijk van de fysieke drukwerk-kleuren. */
+:root[data-desktop]{--bg:#EDF1F5;--panel:#F8FAFC;--ink:#152333;--muted:#526477;--line:#B8C6D4;--field:#FFFFFF;--accent:#005ABB;--accent-ink:#FFFFFF;--sel:#DDEBFA;--dsl-link:#005ABB}
+@media(prefers-color-scheme:dark){:root[data-desktop]:not([data-theme="light"]){--bg:#111820;--panel:#1D2732;--ink:#F0F5FA;--muted:#9CABB9;--line:#48596A;--field:#17212B;--accent:#005ABB;--accent-ink:#FFFFFF;--sel:#253D57;--dsl-link:#74B6FF}}
+:root[data-desktop][data-theme="dark"]{--bg:#111820;--panel:#1D2732;--ink:#F0F5FA;--muted:#9CABB9;--line:#48596A;--field:#17212B;--accent:#005ABB;--accent-ink:#FFFFFF;--sel:#253D57;--dsl-link:#74B6FF}
+[data-desktop] header h1{display:none}
+[data-desktop] .kolom{border-radius:4px;padding:12px}
+[data-desktop] header button,[data-desktop] .tabs button,[data-desktop] .acties button{border-radius:4px}
+#desktopTitel .dsl-merk{display:flex;align-items:center;gap:8px;font:700 13px "Futura","Jost","Segoe UI",sans-serif;letter-spacing:.08em}
+#desktopTitel .dsl-merk svg{width:24px;height:24px;color:var(--dsl-link)}
+#desktopTitel .dsl-merk small{font:500 10px "Segoe UI",sans-serif;color:var(--muted);letter-spacing:.06em}
+.dsl-startkop{font:700 20px "Futura","Jost","Segoe UI",sans-serif;margin:8px 0}
+.dsl-inline .tegels{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:7px}
+.dsl-inline .tegels .tegel{width:100%;height:100%;min-height:110px;border-radius:4px;padding:8px 4px;overflow-wrap:anywhere}
+.dsl-inline .tegel small{color:var(--muted);font-size:10px}
+.dsl-inline .tegelkop{color:var(--dsl-link);letter-spacing:.09em;margin:10px 0 7px}
+.dsl-tegelvak{position:relative;min-width:0}
+.dsl-ster{position:absolute;right:3px;top:3px;padding:1px 5px;background:var(--panel);color:var(--dsl-link);font-size:16px;line-height:20px;border-radius:3px;z-index:1}
+[data-desktop] .desktopActies button:hover{border-color:var(--dsl-link)}
+#desktopStatus{flex:0 0 auto;padding:5px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);background:var(--panel)}
+@media print{#desktopStatus{display:none!important}}
