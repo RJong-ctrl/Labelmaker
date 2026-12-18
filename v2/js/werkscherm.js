@@ -32,6 +32,8 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
     tab: 'label', map: null, combinaties: false,
   };
   const E = () => model.effectief();
+  let printerStatus = null;
+  const printerGereed = p => !window.labelmakerDesktop || printerStatus?.[p]?.status === 'found';
   const sjabloon = (id) => E().sjablonen.find(s => s.id === id);
   const inst = (await model.pcInstelling('werkscherm')) || {};
   st.tab = inst.tab === 'a4' ? 'a4' : 'label';
@@ -163,8 +165,8 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
     const labelNaam = E().printers?.label?.naam?.split(' ')[0] || 'label';
     $('printLabel').textContent = `Print ${nL} op ${labelNaam}`;
     $('printA4').textContent = `Print ${nA} op A4`;
-    $('printLabel').disabled = !nL;
-    $('printA4').disabled = !nA;
+    $('printLabel').disabled = !nL || !printerGereed('label');
+    $('printA4').disabled = !nA || !printerGereed('a4');
     $('tabLabel').textContent = `${labelNaam} (${nL})`;
     $('tabA4').textContent = `A4 (${nA})`;
     $('tabLabel').setAttribute('aria-selected', st.tab === 'label');
@@ -303,6 +305,7 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
   async function printen(printer, alleenEerste = false) {
     const items = st.vel[printer];
     if (!som(items) || printBezig) return;
+    if (!printerGereed(printer)) { melding('Printer niet beschikbaar of nog niet ingesteld.', true); return; }
     printBezig = true;
     let gelukt;
     try { gelukt = await print(printer, items, context(), { alleenEerste }); }
@@ -556,6 +559,37 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
     if(e.key.toLowerCase()==='n'){e.preventDefault();zetPaneel('maken');maken.reset();}
     if(e.key.toLowerCase()==='p'){e.preventDefault();printen(st.tab);}
   });
+  if(window.labelmakerDesktop?.printerstatus){
+    const statusbalk=$('desktopStatus');
+    statusbalk.hidden=false;
+    let controleBezig=false;
+    const controle=async()=>{
+      if(controleBezig)return;
+      controleBezig=true;
+      try{printerStatus=await window.labelmakerDesktop.printerstatus();}
+      catch{printerStatus=null;}
+      finally{controleBezig=false;}
+      statusbalk.replaceChildren(...[['label','Citizen'],['a4','A4'],['a3','A3']].map(([p,label])=>{
+        const info=printerStatus?.[p];
+        const span=root.createElement('span');
+        span.dataset.status=info?.status||'unknown';
+        const tekst={found:'Herkend door Windows',missing:'Niet beschikbaar',unset:'Niet ingesteld',unknown:'Status onbekend'};
+        span.textContent=label+': '+(info?.naam?info.naam+' — ':'')+tekst[span.dataset.status];
+        span.title=span.textContent+(info?.status==='found'?' (fysieke online-status niet gegarandeerd)':'');
+        return span;
+      }));
+      for(const [p,id] of [['label','printLabel'],['a4','printA4']]){
+        $(id).disabled=!som(st.vel[p])||!printerGereed(p);
+        $(id).title=printerGereed(p)?'Direct printen':'Printer niet beschikbaar of niet ingesteld';
+        const b=root.querySelector('#printMenu [data-printer="'+p+'"]');
+        if(b)b.disabled=!som(st.vel[p])||!printerGereed(p);
+      }
+    };
+    void controle();
+    setInterval(controle,5000);
+    window.addEventListener('focus',controle);
+    $('desktopPrinters').addEventListener('click',()=>setTimeout(controle,700));
+  }
   await vernieuw(false);
   if (waarschuwing) melding(waarschuwing, true);
   (paneel === 'maken' ? $('makenZoek') : $('zoek'))?.focus();
