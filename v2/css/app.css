@@ -215,3 +215,10 @@ dialog.sjabloonkeuze .tegel.gekozen{border-color:var(--accent)}
 [data-desktop] .desktopActies button:hover{border-color:var(--dsl-link)}
 #desktopStatus{flex:0 0 auto;padding:5px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);background:var(--panel)}
 @media print{#desktopStatus{display:none!important}}
+
+#desktopStatus{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center}
+#desktopStatus span{display:inline-flex;align-items:center;gap:6px}
+#desktopStatus span::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+#desktopStatus [data-status="found"]::before{background:var(--ok)}
+#desktopStatus [data-status="missing"]{color:var(--err);font-weight:600}
+#desktopStatus [data-status="missing"]::before{background:var(--err)}
