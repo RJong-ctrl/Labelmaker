@@ -38,7 +38,7 @@ app.whenReady().then(async()=>{
       return await net.fetch(pathToFileURL(bestandspad(map,url.pathname==='/'?'/index.html':url.pathname)).href);
     } catch { return new Response(null,{status:404}); }
   });
-  venster = new BrowserWindow({width:1440,height:900,minWidth:800,minHeight:600,autoHideMenuBar:true,titleBarStyle:'hidden',titleBarOverlay:{color:'#E4E5E1',symbolColor:'#1D2125',height:36},webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,preload:path.join(__dirname,'preload.cjs')}});
+  venster = new BrowserWindow({width:1440,height:900,minWidth:800,minHeight:600,autoHideMenuBar:true,titleBarStyle:'hidden',titleBarOverlay:{color:'#EDF1F5',symbolColor:'#152333',height:36},webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true,preload:path.join(__dirname,'preload.cjs')}});
   venster.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   venster.webContents.on('will-navigate',(e,url)=>{if(!url.startsWith(oorsprong+'/')) e.preventDefault();});
   Menu.setApplicationMenu(null);
@@ -46,7 +46,7 @@ app.whenReady().then(async()=>{
   const vertrouwd = event => event.sender===venster.webContents && event.senderFrame===venster.webContents.mainFrame && event.senderFrame.url.split('#')[0]===oorsprong+'/index.html';
   function titelKleur() {
     const donker=nativeTheme.shouldUseDarkColors;
-    venster.setTitleBarOverlay({color:donker?'#1B1E21':'#E4E5E1',symbolColor:donker?'#E9EAE6':'#1D2125',height:36});
+    venster.setTitleBarOverlay({color:donker?'#111820':'#EDF1F5',symbolColor:donker?'#F0F5FA':'#152333',height:36});
   }
   nativeTheme.on('updated',()=>{if(!venster.isDestroyed()) titelKleur();});
   ipcMain.handle('labelmaker:thema',(event,thema)=>{
