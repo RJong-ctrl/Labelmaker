@@ -155,7 +155,7 @@ function vraag(tekst) {
 }
 
 /** Zet het drukwerk klaar, vraagt de juiste printer te kiezen en opent het printvenster. */
-export async function print(printer, items, context, { alleenEerste = false } = {}) {
+export async function print(printer, items, context, { alleenEerste = false, voortgang = () => {} } = {}) {
   const doel = document.getElementById('drukwerk');
   let vellen = tekenVellen(printer, items, context);
   if (alleenEerste) vellen = vellen.slice(0, 1);
@@ -168,6 +168,7 @@ export async function print(printer, items, context, { alleenEerste = false } = 
   document.getElementById('papier').textContent = info.papier;
   if (window.labelmakerDesktop) {
     await document.fonts.ready;
+    voortgang('sending');
     return await window.labelmakerDesktop.print(printer, printer === 'label' ? labelFormaat(context) : null);
   }
   window.print();
