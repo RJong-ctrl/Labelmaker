@@ -372,7 +372,6 @@ export function startMaken(root, h) {
   }
   function koppel(a, exemplaar = null) {
     m.artikel = a;
-    if (a?.combinatie && m.sjabloonId === 'auto' && h.sjabloon('kist-modern')) m.sjabloonId = 'kist-modern';
     m.bewerkt.clear(); m.waarden = {}; m.onthouden = {};
     m.qrBewerkt = !!exemplaar; m.qr = exemplaar || '';
     m.perExemplaar = false;
@@ -419,7 +418,8 @@ export function startMaken(root, h) {
       if (m.perExemplaar && afwijkend.length) {
         h.melding('Controleer eerst de '+afwijkend.length+' incomplete, afwijkende of onbekende exemplaren afzonderlijk. Schakel Eén per exemplaar uit.', true); return;
       }
-      if (!m.perExemplaar && afwijkend.length && !m.bewerkt.has('Inhoud') && !Object.hasOwn(m.onthouden,'Inhoud')) {
+      // Zelf aangepaste inhoud (nu of eerder onthouden voor dit artikel) telt als gecontroleerd.
+      if (!m.perExemplaar && afwijkend.length && !m.bewerkt.has('Inhoud') && !Object.hasOwn(m.onthouden,'Inhoud') && !Object.hasOwn(artikelAanv(),'Inhoud')) {
         h.melding('Controleer de inhoud van dit exemplaar en pas het inhoudsveld aan of gebruik het voorgestelde complete voorbeeld.', true); return;
       }
     }

@@ -102,8 +102,8 @@ test('exemplaren_export_inhoud_van_kisten', () => {
   const a = per(artikelen);
   assert.deepEqual(Object.keys(a).sort(), ['*GE2162', 'FC0001', 'GE2160']);   // één artikel per code
   assert.deepEqual(a['*GE2162'].kisten, {
-    '*GE2162-01': { nr: 'DSL01', inhoud: '2 Martin Audio DD6\n1 Flightcase DD6', gewicht: '27,34' },
-    '*GE2162-02': { nr: 'DSL02', inhoud: '1 Martin Audio DD6', gewicht: '' },
+    '*GE2162-01': { nr: 'DSL01', status: 'compleet', inhoud: '2 Martin Audio DD6\n1 Flightcase DD6', gewicht: '27,34' },
+    '*GE2162-02': { nr: 'DSL02', status: 'incompleet', inhoud: '1 Martin Audio DD6', gewicht: '' },
   });
   assert.equal(a.GE2160.kisten, undefined);
   // nooit een prijs of waarde, waar dan ook

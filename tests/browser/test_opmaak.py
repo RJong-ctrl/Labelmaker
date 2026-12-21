@@ -91,8 +91,8 @@ class Opmaak(PaginaTest):
         self.assertTrue(r['labelfont'])
         self.assertIn('DSL Futura 700 900', r['geladen'])
         self.assertIn('DSL Label 700 900', r['geladen'])
-        self.assertTrue(r['bordje'].startswith('"DSL Futura"'))
-        self.assertTrue(r['label'].startswith('"DSL Label"'))
+        self.assertTrue(r['bordje'].startswith('"Liberation Sans"'), r['bordje'])   # standaard sinds 18 dec (desktop)
+        self.assertTrue(r['label'].startswith('"Liberation Sans"'), r['label'])   # standaard sinds 18 dec (desktop)
 
     def test_naam_groot_op_algemeen_bordje(self):
         pt = self.pagina.evaluate("""() => Object.fromEntries(['algemeenL', 'algemeenS'].map(id => [id, parseFloat(document.querySelector('#' + id + ' .titel>span').style.fontSize)]))""")
@@ -292,15 +292,17 @@ class Huisstijl(PaginaTest):
         f = self.font
         self.assertTrue(f('s-arial').startswith('Arial'), f('s-arial'))
         self.assertTrue(f('s-arial', ' .titel>span').startswith('Arial'))
-        self.assertTrue(f('s-futura').startswith('"DSL Futura"'))
+        # Standaard Liberation Sans (gelijk aan Arial, offline meegeleverd; desktop 18 dec). De oude instelling Futura
+        # en onbekende lettertypen worden ook Liberation Sans.
+        self.assertTrue(f('s-futura').startswith('"Liberation Sans"'), f('s-futura'))
         self.assertTrue(f('s-barlow').startswith('"DSL Label"'))
-        self.assertTrue(f('s-oud').startswith('"DSL Futura"'))
-        self.assertTrue(f('s-onbekend').startswith('"DSL Futura"'))
+        self.assertTrue(f('s-oud').startswith('"Liberation Sans"'), f('s-oud'))
+        self.assertTrue(f('s-onbekend').startswith('"Liberation Sans"'), f('s-onbekend'))
         # eigen lettertype niet geladen: terugval op DSL Futura
         self.assertTrue(f('s-eigen').startswith('"DSL Eigen", "DSL Futura"'), f('s-eigen'))
         # labels houden DSL Label, behalve bij Arial en eigen
         self.assertTrue(f('l-arial').startswith('Arial'))
-        self.assertTrue(f('l-futura').startswith('"DSL Label"'))
+        self.assertTrue(f('l-futura').startswith('"Liberation Sans"'), f('l-futura'))
         self.assertTrue(f('l-barlow').startswith('"DSL Label"'))
         self.assertTrue(f('l-eigen').startswith('"DSL Eigen"'))
         # de tekst past ook met Arial
@@ -385,37 +387,13 @@ class FuturaKeuze(PaginaTest):
 
 
 class FuturaMelding(PaginaTest):
-    def test_melding_zonder_futura_en_bestand_kiezen(self):
-        """Robin, 26 nov: op een pc zonder Futura een balk met één knop om het Futura-bestand te kiezen."""
-        from playwright.sync_api import expect
-        import pathlib
-        p = self.pagina
-        balk = p.locator('#futuraMelding')
-        expect(balk).to_be_visible()
-        expect(balk).to_contain_text('Futura')
-        expect(balk.locator('a')).to_have_count(0)                     # geen downloadlink
-        # nep-Futura: Jost onder een Futura-naam (echte Futura mag niet in de repository)
-        jost = (pathlib.Path(__file__).parents[2] / 'v2/fonts/jost-400.woff').read_bytes()
-        with p.expect_file_chooser() as fc:
-            balk.get_by_role('button', name=re.compile('Futura-bestand kiezen')).click()
-        fc.value.set_files({'name': 'Futura Bk BT Book.ttf', 'mimeType': 'font/ttf', 'buffer': jost})
-        expect(balk).to_be_hidden()
-        expect(p.locator('#lettertypeInfo')).to_contain_text('bestand op deze pc')
-        # blijft na herladen: geen balk meer
-        p.reload()
-        p.wait_for_selector('body[data-klaar="1"]')
-        expect(p.locator('#lettertypeInfo')).to_contain_text('bestand op deze pc')
-        expect(balk).to_be_hidden()
-
-    def test_ander_bestand_wordt_geweigerd(self):
+    def test_geen_futura_melding_meer(self):
+        """Sinds 18 dec (desktop) gebruiken de bordjes Liberation Sans (gelijk aan Arial) in plaats van Futura:
+        de balk om een Futura-bestand te kiezen (Robin, 26 nov) is dan overbodig."""
         from playwright.sync_api import expect
         p = self.pagina
-        balk = p.locator('#futuraMelding')
-        with p.expect_file_chooser() as fc:
-            balk.get_by_role('button', name=re.compile('Futura-bestand kiezen')).click()
-        fc.value.set_files({'name': 'Arial.ttf', 'mimeType': 'font/ttf', 'buffer': b'xx'})
-        expect(balk).to_contain_text('geen Futura')
-        expect(balk).to_be_visible()
+        expect(p.locator('#futuraMelding')).to_be_hidden()
+        self.assertEqual(self.fouten, [])
 
 
 if __name__ == '__main__':
@@ -569,7 +547,7 @@ class KistModernLeesbaar(PaginaTest):
         self.assertEqual(r['qc'], 0)
         self.assertTrue(r['qr'])
         self.assertLess(r['band'], 18)
-        self.assertGreater(r['regel'], 18)
+        self.assertGreaterEqual(r['regel'], 14)   # compacte inhoud (desktop, 18 dec)
         self.assertEqual(r['fouten'], [])
         self.assertEqual(self.fouten, [])
 

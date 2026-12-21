@@ -422,7 +422,8 @@ export const DSL_REGELS = {
     { pad: '/ backdrop', sjabloon: 'backdrop' },
     { pad: 'pipe en drape', naam: 'doek', sjabloon: 'pipe-drape' },
   ],
-  standaard: { bordje: 'bordje-staand', qrlabel: 'qrlabel', locatie: 'locatie', kist: 'kist' },
+  // Kisten standaard het moderne materiaalbordje (desktop, 18 dec); in Beheer > Regels te wijzigen.
+  standaard: { bordje: 'bordje-staand', qrlabel: 'qrlabel', locatie: 'locatie', kist: 'kist-modern' },
 };
 
 const bevat = (tekst, deel) => !deel || String(tekst || '').toLowerCase().includes(String(deel).toLowerCase());
@@ -435,6 +436,8 @@ export function standaardSjabloon(artikel, actie, regels = DSL_REGELS) {
   if (regel) return regel.sjabloon;
   // Kist met bekende inhoud (uit de exemplaren-export): het materiaalbordje.
   const kist = regels.standaard?.kist ?? DSL_REGELS.standaard.kist;
-  if (kist && (artikel.combinatie || Object.keys(artikel.kisten || {}).length)) return kist;
+  // Alleen een fysieke combinatie (kist); een virtuele combinatie (set zonder kist) krijgt een gewoon bordje.
+  const fysiek = artikel.combinatie && !/virtu/i.test(artikel.type || '');
+  if (kist && (fysiek || Object.keys(artikel.kisten || {}).length)) return kist;
   return regels.standaard.bordje;
 }

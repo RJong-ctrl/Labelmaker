@@ -204,7 +204,8 @@
 .signb.modern-a5 .krechts{gap:2mm}
 .signb.modern-a5 .kbot{gap:2mm}
 .signb.modern-a5 .kgew{min-width:0}
-.signb.modern-a5 .kgew b{font-size:16pt;white-space:normal;overflow-wrap:anywhere}
+/* 18 pt: Robins keuze (16 dec) */
+.signb.modern-a5 .kgew b{font-size:18pt;white-space:normal;overflow-wrap:anywhere}
 .signb.modern-a5 .ksticker{border-radius:1mm}
 .signb.modern-a5 .ft{margin-top:2mm!important;padding-top:1mm!important}
 
@@ -214,6 +215,6 @@
 .signb[data-lettertype=liberation] .qc{font-family:inherit}
 .signb.modern-compact .kinhoudkop{font-size:7pt;padding:1mm 0 .5mm}
 .signb.modern-compact .kgew b{font-size:11pt}
-.signb.modern-compact .kgew span{font-size:7pt}
+.signb.modern-compact .kgew span{font-size:8pt}   /* labels minstens 8 pt (Robin, 16 dec) */
 .signb.modern-compact .kbot.klein{margin-top:1mm}
 .signb.modern-compact .kbot.smal .qbox{margin-top:auto}
