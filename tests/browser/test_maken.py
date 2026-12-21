@@ -476,6 +476,46 @@ class Maken(MakenHulp, PaginaTest):
             self.assertLessEqual(el['x'] + el['width'], bb['x'] + bb['width'] + 0.5)
         self.assertEqual(self.fouten, [])
 
+    DD6 = """async () => { const { openOpslag } = await import('./js/opslag.js'); const o = await openOpslag('dsl');
+          await o.vervangAlle('artikelen', [{ id: '*GE2162', waarde: { id: '*GE2162', naam: 'Martin Audio 2x DD6 Speaker [Case]', code: '*GE2162', qr: '1016954',
+            exemplaren: ['*GE2162-01', '*GE2162-02'], pad: 'Materialen / Geluid', map: 'Geluid', locatie: '', soort: 'serie', type: 'Combinatie', combinatie: true, aantal: 2,
+            kisten: { '*GE2162-01': { nr: 'DSL01', inhoud: '2 Martin Audio DD6', gewicht: '' }, '*GE2162-02': { nr: 'DSL02', inhoud: '2 Martin Audio DD6', gewicht: '' } } } }]); }"""
+
+    def dd6_modern(self):
+        p = self.pagina
+        p.evaluate(self.DD6)
+        p.reload()
+        p.wait_for_selector('body[data-klaar="1"]')
+        p.locator('#makenZoek').fill('DD6')
+        p.locator('#makenTreffers li').first.click()
+        self.kies('kist-modern')
+
+    def test_gewicht_zonder_typen_toch_op_bordje(self):
+        """Robin, 17 dec: een ingevoegd gewicht kwam pas op het bordje na nog een toets. Een waarde die zonder
+        input-event in het veld komt (automatisch invullen, plakken uit een hulpprogramma) telt ook mee."""
+        p = self.pagina
+        self.dd6_modern()
+        g = p.locator('#makenVelden input[name="Gewicht"]')
+        # alleen een change-event (zoals na automatisch invullen en verlaten van het veld)
+        g.evaluate("e => { e.value = '46'; e.dispatchEvent(new Event('change', { bubbles: true })); }")
+        expect(p.locator('#makenVoorbeeld .kgew')).to_contain_text('46 kg')
+        # helemaal geen event: bij Op printvel toch meegenomen
+        g.evaluate("e => { e.value = '47'; }")
+        p.locator('#makenOpVel').click()
+        expect(p.locator('#vellen .signb .kgew').first).to_contain_text('47 kg')
+        self.assertEqual(self.fouten, [])
+
+    def test_aangepast_kistbordje_houdt_kistnummer(self):
+        """Na aanpassen (eigen versie) blijft het kistnummer van de kist staan, niet het artikelnummer."""
+        p = self.pagina
+        self.dd6_modern()
+        p.locator('#makenVelden input[name="Gewicht"]').fill('46')
+        expect(p.locator('#makenVoorbeeld .kgew')).to_contain_text('DSL01')
+        p.locator('#makenOpVel').click()
+        expect(p.locator('#vellen .signb .kgew').first).to_contain_text('DSL01')
+        expect(p.locator('#vellen .signb .kgew').first).to_contain_text('46 kg')
+        self.assertEqual(self.fouten, [])
+
     def test_speakertas_zonder_sticker_met_inhoud(self):
         """Speakertas-kaartje: moderne stijl met inhoud, gewicht en QR, gatmarkering, geen projectsticker."""
         p = self.pagina
