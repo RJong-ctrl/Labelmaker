@@ -415,7 +415,7 @@ export function startMaken(root, h) {
     const sj = huidigSjabloon();
     if (isKistSjabloon(sj) && m.artikel && (m.artikel.combinatie || Object.keys(m.artikel.kisten || {}).length)) {
       const qrs = m.perExemplaar ? m.artikel.exemplaren || [] : [qrWaarde()];
-      const afwijkend = qrs.filter(q => !kistControle(m.artikel, q).klaar);
+      const afwijkend = qrs.filter(q => !kistControle(m.artikel, q).mag);
       if (m.perExemplaar && afwijkend.length) {
         h.melding('Controleer eerst de '+afwijkend.length+' incomplete, afwijkende of onbekende exemplaren afzonderlijk. Schakel Eén per exemplaar uit.', true); return;
       }

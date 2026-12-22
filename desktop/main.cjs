@@ -10,6 +10,10 @@ protocol.registerSchemesAsPrivileged([{scheme:'labelmaker', privileges:{standard
 const oorsprong = 'labelmaker://app';
 let venster;
 let updateKlaar = false;
+// Twee vensters op dezelfde gegevensmap: het tweede kan de opslag niet openen en bewaart dan niets.
+const eerste = app.requestSingleInstanceLock();
+if (!eerste) app.quit();
+app.on('second-instance',()=>{ if(venster){ if(venster.isMinimized()) venster.restore(); venster.focus(); } });
 function menu() {
   return Menu.buildFromTemplate([
     {label:'Labelmaker', submenu:[
@@ -30,6 +34,7 @@ async function controleer(handmatig=false) {
   catch(e) { if(handmatig) await dialog.showMessageBox({type:'error',message:'Updatecontrole mislukt.',detail:String(e.message)}); }
 }
 app.whenReady().then(async()=>{
+  if(!eerste) return;
   const map = app.isPackaged ? path.join(process.resourcesPath,'v2') : path.resolve(__dirname,'../v2');
   protocol.handle('labelmaker',async verzoek=>{
     try {

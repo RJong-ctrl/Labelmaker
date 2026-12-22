@@ -9,3 +9,7 @@ __pycache__/
 
 # Werkmappen van hulpagents
 .claude/worktrees/
+
+# Desktop: afhankelijkheden en gebouwde installers
+desktop/node_modules/
+desktop/dist/
