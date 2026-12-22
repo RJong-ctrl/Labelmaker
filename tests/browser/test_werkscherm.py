@@ -442,3 +442,21 @@ class Scannen(Hulp):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DesktopTitelbalk(PaginaTest):
+    """Titelbalk van het programma (desktop): Arial, niet Futura/Jost (Robin, 21 dec)."""
+    init_script = """window.labelmakerDesktop = { menu() {}, thema: async () => {}, print: async () => ({}),
+        printerstatus: async () => ({ label: { status: 'found' }, a4: { status: 'found' } }) };"""
+
+    def test_titelbalk_in_arial(self):
+        p = self.pagina
+        titel = p.locator('#desktopTitel')
+        from playwright.sync_api import expect
+        expect(titel).to_be_visible()
+        fonts = p.evaluate("""() => ['#desktopTitel', '#desktopTitel .dsl-merk', '#desktopTitel .dsl-merk small']
+            .map(s => getComputedStyle(document.querySelector(s)).fontFamily)""")
+        for f in fonts:
+            self.assertTrue(f.startswith('Arial'), f)
+            self.assertNotIn('Futura', f)
+            self.assertNotIn('Jost', f)

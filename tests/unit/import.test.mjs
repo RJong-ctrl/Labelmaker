@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { leesXlsx } from '../../v2/js/bestanden.js';
-import { importeer, TOEGESTANE_VELDEN } from '../../v2/js/import.js';
+import { importeer, TOEGESTANE_VELDEN, kistControle } from '../../v2/js/import.js';
 
 const NEPBEDRAGEN = ['4711', '8123', '6619', '9377', '5531', '7243', '3917', '2869'];
 const voorbeeld = async () => {
@@ -102,11 +102,23 @@ test('exemplaren_export_inhoud_van_kisten', () => {
   const a = per(artikelen);
   assert.deepEqual(Object.keys(a).sort(), ['*GE2162', 'FC0001', 'GE2160']);   // één artikel per code
   assert.deepEqual(a['*GE2162'].kisten, {
-    '*GE2162-01': { nr: 'DSL01', inhoud: '2 Martin Audio DD6\n1 Flightcase DD6', gewicht: '27,34' },
-    '*GE2162-02': { nr: 'DSL02', inhoud: '1 Martin Audio DD6', gewicht: '' },
+    '*GE2162-01': { nr: 'DSL01', status: 'compleet', inhoud: '2 Martin Audio DD6\n1 Flightcase DD6', gewicht: '27,34' },
+    '*GE2162-02': { nr: 'DSL02', status: 'incompleet', inhoud: '1 Martin Audio DD6', gewicht: '' },
   });
   assert.equal(a.GE2160.kisten, undefined);
   // nooit een prijs of waarde, waar dan ook
   const json = JSON.stringify(artikelen);
   for (const bedrag of ['4711', '8123', '9377']) assert.ok(!json.includes(bedrag), bedrag);
+});
+
+test('kistControle: onbekende status of leeg gewicht houdt het bordje niet tegen, incompleet wel', () => {
+  const kist = (x = {}) => ({ nr: 'DSL01', status: 'compleet', inhoud: '2 DD6', gewicht: '27', ...x });
+  const c = (...k) => kistControle({ kisten: Object.fromEntries(k.map((x, i) => [String(i), x])) }, '0');
+  assert.deepEqual([c(kist()).mag, c(kist()).klaar], [true, true]);
+  assert.deepEqual([c(kist({ status: undefined })).mag, c(kist({ status: undefined })).klaar], [true, false]);   // openbare basis
+  assert.deepEqual([c(kist({ gewicht: '' })).mag, c(kist({ gewicht: '' })).klaar], [true, false]);
+  assert.equal(c(kist({ status: 'incompleet' })).mag, false);
+  assert.equal(c(kist({ inhoud: '' })).mag, false);
+  assert.equal(c(kist(), kist({ inhoud: '1 DD6' })).mag, false);   // complete exemplaren verschillen
+  assert.equal(kistControle({ kisten: {} }, 'x').mag, false);
 });

@@ -324,9 +324,15 @@ test('kist_met_eigen_artikel_qr_neemt_eerste_kist', () => {
 
 test('automatisch_materiaalbordje_voor_kist_met_inhoud', () => {
   const kist = { ...A.GE9402, pad: 'Materialen / Geluid / Microfoons', naam: '4 x Shure PSM900 [Case]', kisten: { x: { nr: 'DSL01', inhoud: '4 P9T', gewicht: '' } } };
-  assert.equal(standaardSjabloon(kist, 'bordje'), 'kist');
-  // zonder bekende inhoud: gewoon bordje
-  assert.equal(standaardSjabloon({ ...kist, kisten: { x: { nr: 'DSL01', inhoud: '', gewicht: '33' } } }, 'bordje'), 'bordje-staand');
+  // Standaard het moderne materiaalbordje (desktop, 18 dec); in Beheer te wijzigen.
+  assert.equal(standaardSjabloon(kist, 'bordje'), 'kist-modern');
+  assert.equal(standaardSjabloon(kist, 'bordje', { bordje: [], standaard: { bordje: 'bordje-staand', kist: 'kist' } }), 'kist');
+  // Bekende kist zonder inhoud: toch het materiaalbordje (met controlemelding), niet stilzwijgend een gewoon bordje.
+  assert.equal(standaardSjabloon({ ...kist, kisten: { x: { nr: 'DSL01', inhoud: '', gewicht: '33' } } }, 'bordje'), 'kist-modern');
+  // Fysieke combinatie zonder exemplarengegevens: materiaalbordje; virtuele combinatie (set zonder kist): gewoon bordje.
+  const zonder = { ...kist, kisten: undefined, combinatie: true };
+  assert.equal(standaardSjabloon({ ...zonder, type: 'Combinatie' }, 'bordje'), 'kist-modern');
+  assert.equal(standaardSjabloon({ ...zonder, type: 'Virtuele combinatie' }, 'bordje'), 'bordje-staand');
   // een regel op categorie gaat voor
   assert.equal(standaardSjabloon({ ...A.GE9402, kisten: kist.kisten }, 'bordje'), 'gitterbox');
 });

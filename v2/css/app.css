@@ -189,7 +189,8 @@ dialog.sjabloonkeuze .tegel.gekozen{border-color:var(--accent)}
 .hoesmaat{margin:6px 0 0;font-size:11.5px;text-align:center}
 
 /* Desktop: geïntegreerde titelbalk met native Windows-vensterknoppen. */
-#desktopTitel{height:36px;flex:0 0 36px;display:flex;align-items:center;gap:12px;padding:0 150px 0 14px;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);-webkit-app-region:drag;user-select:none;font-size:12px;font-weight:600}
+/* Titelbalk van het programma in Arial (Robin, 21 dec) */
+#desktopTitel{font-family:Arial,"Liberation Sans",sans-serif;height:36px;flex:0 0 36px;display:flex;align-items:center;gap:12px;padding:0 150px 0 14px;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);-webkit-app-region:drag;user-select:none;font-size:12px;font-weight:600}
 .desktopActies{display:flex;align-items:center;gap:4px;margin-left:auto;-webkit-app-region:no-drag}
 .desktopActies button{display:grid;place-items:center;width:32px;height:28px;padding:0;border:1px solid transparent;background:transparent;-webkit-app-region:no-drag}
 .desktopActies button:hover{background:var(--panel);border-color:var(--line)}
@@ -202,9 +203,9 @@ dialog.sjabloonkeuze .tegel.gekozen{border-color:var(--accent)}
 [data-desktop] header h1{display:none}
 [data-desktop] .kolom{border-radius:4px;padding:12px}
 [data-desktop] header button,[data-desktop] .tabs button,[data-desktop] .acties button{border-radius:4px}
-#desktopTitel .dsl-merk{display:flex;align-items:center;gap:8px;font:700 13px "Futura","Jost","Segoe UI",sans-serif;letter-spacing:.08em}
+#desktopTitel .dsl-merk{display:flex;align-items:center;gap:8px;font:700 13px Arial,"Liberation Sans",sans-serif;letter-spacing:.08em}
 #desktopTitel .dsl-merk svg{width:24px;height:24px;color:var(--dsl-link)}
-#desktopTitel .dsl-merk small{font:500 10px "Segoe UI",sans-serif;color:var(--muted);letter-spacing:.06em}
+#desktopTitel .dsl-merk small{font:500 10px Arial,"Liberation Sans",sans-serif;color:var(--muted);letter-spacing:.06em}
 .dsl-startkop{font:700 20px "Futura","Jost","Segoe UI",sans-serif;margin:8px 0}
 .dsl-inline .tegels{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:7px}
 .dsl-inline .tegels .tegel{width:100%;height:100%;min-height:110px;border-radius:4px;padding:8px 4px;overflow-wrap:anywhere}

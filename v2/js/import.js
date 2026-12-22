@@ -122,12 +122,14 @@ function kistenUit(rijen, index) {
 export function kistControle(artikel, qr) {
   const kisten = Object.values(artikel?.kisten || {});
   const kist = artikel?.kisten?.[qr];
-  if (!kist) return { status: 'onbekend', advies: '', afwijkend: false, klaar: false };
+  if (!kist) return { status: 'onbekend', advies: '', afwijkend: false, mag: false, klaar: false };
   const sleutel = tekst => String(tekst || '').split('\n').map(r => norm(r)).filter(Boolean).sort().join('\n');
   const compleet = kisten.filter(k => k.status === 'compleet' && k.inhoud);
   const varianten = new Map(compleet.map(k => [sleutel(k.inhoud), k.inhoud]));
   const advies = varianten.size === 1 ? [...varianten.values()][0] : '';
   const afwijkend = varianten.size > 1 || (!!advies && sleutel(kist.inhoud) !== sleutel(advies));
   const status = kist.status || 'onbekend';
-  return { status, advies, afwijkend, klaar: status === 'compleet' && !!kist.inhoud && !!kist.nr && !!kist.gewicht && !afwijkend };
+  // De openbare basis bevat geen status en gewicht mag je zelf invullen: dat alleen melden, niet tegenhouden.
+  const mag = ['compleet', 'onbekend'].includes(status) && !!kist.inhoud && !!kist.nr && !afwijkend;
+  return { status, advies, afwijkend, mag, klaar: mag && status === 'compleet' && !!kist.gewicht };
 }

@@ -372,7 +372,6 @@ export function startMaken(root, h) {
   }
   function koppel(a, exemplaar = null) {
     m.artikel = a;
-    if (a?.combinatie && m.sjabloonId === 'auto' && h.sjabloon('kist-modern')) m.sjabloonId = 'kist-modern';
     m.bewerkt.clear(); m.waarden = {}; m.onthouden = {};
     m.qrBewerkt = !!exemplaar; m.qr = exemplaar || '';
     m.perExemplaar = false;
@@ -412,14 +411,19 @@ export function startMaken(root, h) {
 
   // ---------- op printvel ----------
   async function opVel() {
+    neemAlleVelden();
     const sj = huidigSjabloon();
     if (isKistSjabloon(sj) && m.artikel && (m.artikel.combinatie || Object.keys(m.artikel.kisten || {}).length)) {
       const qrs = m.perExemplaar ? m.artikel.exemplaren || [] : [qrWaarde()];
-      const afwijkend = qrs.filter(q => !kistControle(m.artikel, q).klaar);
+      const afwijkend = qrs.filter(q => !kistControle(m.artikel, q).mag);
       if (m.perExemplaar && afwijkend.length) {
         h.melding('Controleer eerst de '+afwijkend.length+' incomplete, afwijkende of onbekende exemplaren afzonderlijk. Schakel Eén per exemplaar uit.', true); return;
       }
-      if (!m.perExemplaar && afwijkend.length && !m.bewerkt.has('Inhoud') && !Object.hasOwn(m.onthouden,'Inhoud')) {
+      // Inhoud die je nu voor dit exemplaar aanpast telt als gecontroleerd. Eerder onthouden inhoud ook,
+      // maar niet voor een exemplaar dat Rentman incompleet noemt of dat afwijkt.
+      const c = kistControle(m.artikel, qrWaarde());
+      const onthoudenGeldt = Object.hasOwn(artikelAanv(),'Inhoud') && ['compleet','onbekend'].includes(c.status) && !c.afwijkend;
+      if (!m.perExemplaar && afwijkend.length && !m.bewerkt.has('Inhoud') && m.inhoudVan !== qrWaarde() && !onthoudenGeldt) {
         h.melding('Controleer de inhoud van dit exemplaar en pas het inhoudsveld aan of gebruik het voorgestelde complete voorbeeld.', true); return;
       }
     }
@@ -446,7 +450,9 @@ export function startMaken(root, h) {
       const item = {
         id, naam: m.artikel ? a.naam : naam, code: a.code || '', qr: qrs[0] || '', exemplaren: qrs.length > 1 ? qrs : [],
         pad: a.pad || '', map: 'Losse items', locatie: a.locatie || '', soort: qrs.length > 1 ? 'serie' : 'bulk',
-        type: 'Los item', combinatie: false, aantal: 0, sjabloon: sj.id, ...(m.artikel ? { bron: m.artikel.id } : {}), ...(bewaar ? {} : { tijdelijk: true }),
+        type: 'Los item', combinatie: false, aantal: 0, sjabloon: sj.id,
+        // Kistgegevens (nummer, inhoud, gewicht per exemplaar) mee, anders wordt het kistnummer het artikelnummer.
+        ...(a.kisten && Object.keys(a.kisten).length ? { kisten: a.kisten } : {}), ...(m.artikel ? { bron: m.artikel.id } : {}), ...(bewaar ? {} : { tijdelijk: true }),
       };
       await h.model.zetLosItem(item);
       await h.model.vervangAanvulling(id, o);
@@ -522,17 +528,34 @@ export function startMaken(root, h) {
 
   // ---------- gebeurtenissen ----------
   let voorbeeldTimer;
+  /** Waarde van een tekstveld overnemen; true als er iets veranderde. */
+  function neemVeld(t) {
+    if (!t.name || t.name === '__geenqr' || t.name === '__aantal' || t.type === 'checkbox' || t.disabled) return false;
+    if (t.name === '__qr') {
+      if (m.qrBewerkt ? m.qr === t.value.trim() : t.defaultValue === t.value) return false;
+      m.qr = t.value.trim(); m.qrBewerkt = true;
+    } else if (onthoudVeld(t.name)) {
+      if (Object.hasOwn(m.onthouden, t.name) ? m.onthouden[t.name] === t.value : t.defaultValue === t.value) return false;
+      m.onthouden[t.name] = t.value;
+      if (t.name === 'Inhoud') m.inhoudVan = qrWaarde();
+    } else {
+      if (m.bewerkt.has(t.name) ? (m.waarden[t.name] ?? '') === t.value : t.defaultValue === t.value) return false;
+      m.waarden[t.name] = t.value; m.bewerkt.add(t.name);
+    }
+    // QR die een veld volgt (Locatie): meteen meeschrijven
+    const sj = huidigSjabloon(), qrVeld = root.querySelector('#makenVelden input[name="__qr"]');
+    if (qrVeld && qrAfgeleid(sj) && sj.plekken.qr.some(x => x.veld === t.name)) qrVeld.value = qrTekst(sj);
+    return true;
+  }
+  /** Alle tekstvelden nalopen: een waarde die zonder input-event in het veld kwam (automatisch invullen, plakken
+   *  uit een hulpprogramma) telt ook mee (Robin, 17 dec: gewicht kwam pas na nog een toets op het bordje). */
+  const neemAlleVelden = () => [...root.querySelectorAll('#makenVelden input[type="text"], #makenVelden textarea')].map(neemVeld).some(Boolean);
+
   doel.addEventListener('input', (e) => {
     const t = e.target;
     if (t.id === 'makenZoek') { tekenTreffers(); return; }
     if (t.name === '__aantal') { m.aantal = Math.max(1, parseInt(t.value, 10) || 1); return; }
-    if (!t.name || t.name === '__geenqr') return;
-    if (t.name === '__qr') { m.qr = t.value.trim(); m.qrBewerkt = true; }
-    else if (onthoudVeld(t.name)) m.onthouden[t.name] = t.value;
-    else { m.waarden[t.name] = t.value; m.bewerkt.add(t.name); }
-    // QR die een veld volgt (Locatie): meteen meeschrijven
-    const sj = huidigSjabloon(), qrVeld = root.querySelector('#makenVelden input[name="__qr"]');
-    if (qrVeld && qrAfgeleid(sj) && sj.plekken.qr.some(x => x.veld === t.name)) qrVeld.value = qrTekst(sj);
+    if (t.tagName === 'SELECT' || !neemVeld(t)) return;
     clearTimeout(voorbeeldTimer);
     voorbeeldTimer = setTimeout(tekenVoorbeeld, 150);
   });
@@ -546,6 +569,7 @@ export function startMaken(root, h) {
     }
     if (t.id === 'makenPerEx') { m.perExemplaar = t.checked; return; }
     if (t.name === '__geenqr') { zetZonderQr(t.checked); return; }
+    if (t.tagName !== 'SELECT' && t.name && neemVeld(t) && !onthoudVeld(t.name)) { clearTimeout(voorbeeldTimer); tekenVoorbeeld(); }
     if (t.name && onthoudVeld(t.name)) { bewaarOnthouden(t.name); return; }
     if (t.tagName === 'SELECT' && t.name) { m.waarden[t.name] = t.value; m.bewerkt.add(t.name); tekenVoorbeeld(); }
   });

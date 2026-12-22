@@ -128,7 +128,9 @@ if (location.hash === '#beheer') toonScherm();
     if (lt && await (await import('./beheer.js')).registreerEigenLettertype(lt)) r = await opmaak.kiesFutura();
   } catch { /* geen eigen lettertype */ }
   if (r.boek) scherm.vernieuw();
-  const futura = (model.effectief().huisstijl?.lettertype || 'futura') === 'futura';
+  // Bordjes gebruiken geen Futura meer (ook de oude instelling 'futura' wordt Liberation Sans, 18 dec):
+  // dan ook geen melding om een Futura-bestand te kiezen.
+  const futura = false;
   document.getElementById('futuraMelding').hidden = !futura || r.boek || r.vet;
 })();
 
