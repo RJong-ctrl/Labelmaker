@@ -516,6 +516,40 @@ class Maken(MakenHulp, PaginaTest):
         expect(p.locator('#vellen .signb .kgew').first).to_contain_text('46 kg')
         self.assertEqual(self.fouten, [])
 
+    def test_onthouden_inhoud_geldt_niet_voor_incompleet_exemplaar(self):
+        """Onthouden inhoud mag een incompleet exemplaar niet stilzwijgend als compleet op het vel zetten."""
+        p = self.pagina
+        self.dd6_modern()
+        p.evaluate("""async () => { const { openOpslag } = await import('./js/opslag.js'); const o = await openOpslag('dsl');
+          const kist = (nr, status) => ({ nr, status, inhoud: '2 Martin Audio DD6', gewicht: '27' });
+          const a = await o.lees('artikelen', '*GE2162');
+          a.kisten = { '*GE2162-01': kist('DSL01', 'compleet'), '*GE2162-02': kist('DSL02', 'incompleet') };
+          await o.vervangAlle('artikelen', [{ id: '*GE2162', waarde: a }]);
+          await o.vervangAlle('aanvullingen', [{ id: '*GE2162', waarde: { Inhoud: '2 Martin Audio DD6\\n1 Beugel' } }]); }""")
+        p.reload()
+        p.wait_for_selector('body[data-klaar="1"]')
+        p.locator('#makenZoek').fill('DD6')
+        p.locator('#makenTreffers li').first.click()
+        self.kies('kist-modern')
+        p.locator('#makenKistSelect').select_option('*GE2162-02')
+        p.locator('#makenOpVel').click()
+        expect(p.locator('#melding')).to_contain_text('Controleer de inhoud')
+        expect(p.locator('#vellen .signb')).to_have_count(0)
+        # nu wel zelf nagekeken voor dit exemplaar
+        p.locator('#makenVelden textarea[name="Inhoud"]').fill('1 Martin Audio DD6')
+        p.locator('#makenVelden textarea[name="Inhoud"]').blur()
+        p.locator('#makenOpVel').click()
+        expect(p.locator('#vellen .signb')).to_have_count(1)
+
+    def test_een_per_exemplaar_met_eigen_gewicht(self):
+        """Een ongewijzigde QR telt niet als aangepast: Eén per exemplaar blijft werken na een andere wijziging."""
+        p = self.pagina
+        self.dd6_modern()
+        p.locator('#makenVelden input[name="Gewicht"]').fill('46')
+        p.locator('#makenPerEx').check()
+        p.locator('#makenOpVel').click()
+        expect(p.locator('#vellen .signb')).to_have_count(2)
+
     def test_speakertas_zonder_sticker_met_inhoud(self):
         """Speakertas-kaartje: moderne stijl met inhoud, gewicht en QR, gatmarkering, geen projectsticker."""
         p = self.pagina

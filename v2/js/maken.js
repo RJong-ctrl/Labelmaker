@@ -419,8 +419,11 @@ export function startMaken(root, h) {
       if (m.perExemplaar && afwijkend.length) {
         h.melding('Controleer eerst de '+afwijkend.length+' incomplete, afwijkende of onbekende exemplaren afzonderlijk. Schakel Eén per exemplaar uit.', true); return;
       }
-      // Zelf aangepaste inhoud (nu of eerder onthouden voor dit artikel) telt als gecontroleerd.
-      if (!m.perExemplaar && afwijkend.length && !m.bewerkt.has('Inhoud') && !Object.hasOwn(m.onthouden,'Inhoud') && !Object.hasOwn(artikelAanv(),'Inhoud')) {
+      // Inhoud die je nu voor dit exemplaar aanpast telt als gecontroleerd. Eerder onthouden inhoud ook,
+      // maar niet voor een exemplaar dat Rentman incompleet noemt of dat afwijkt.
+      const c = kistControle(m.artikel, qrWaarde());
+      const onthoudenGeldt = Object.hasOwn(artikelAanv(),'Inhoud') && ['compleet','onbekend'].includes(c.status) && !c.afwijkend;
+      if (!m.perExemplaar && afwijkend.length && !m.bewerkt.has('Inhoud') && m.inhoudVan !== qrWaarde() && !onthoudenGeldt) {
         h.melding('Controleer de inhoud van dit exemplaar en pas het inhoudsveld aan of gebruik het voorgestelde complete voorbeeld.', true); return;
       }
     }
@@ -529,11 +532,12 @@ export function startMaken(root, h) {
   function neemVeld(t) {
     if (!t.name || t.name === '__geenqr' || t.name === '__aantal' || t.type === 'checkbox' || t.disabled) return false;
     if (t.name === '__qr') {
-      if (m.qrBewerkt && m.qr === t.value.trim()) return false;
+      if (m.qrBewerkt ? m.qr === t.value.trim() : t.defaultValue === t.value) return false;
       m.qr = t.value.trim(); m.qrBewerkt = true;
     } else if (onthoudVeld(t.name)) {
       if (Object.hasOwn(m.onthouden, t.name) ? m.onthouden[t.name] === t.value : t.defaultValue === t.value) return false;
       m.onthouden[t.name] = t.value;
+      if (t.name === 'Inhoud') m.inhoudVan = qrWaarde();
     } else {
       if (m.bewerkt.has(t.name) ? (m.waarden[t.name] ?? '') === t.value : t.defaultValue === t.value) return false;
       m.waarden[t.name] = t.value; m.bewerkt.add(t.name);
