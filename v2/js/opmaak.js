@@ -382,8 +382,9 @@ function past(box, span) {
   if (!(span.scrollWidth <= box.clientWidth + 0.5 && span.offsetHeight <= box.clientHeight + 0.5)) return false;
   const regels = +box.dataset.regels;
   if (regels) {
-    const lh = parseFloat(getComputedStyle(span).lineHeight) || parseFloat(span.style.fontSize) * 1.36;
-    if (span.offsetHeight > regels * lh + 1) return false;
+    const cs = getComputedStyle(span);
+    const lh = parseFloat(cs.lineHeight) || parseFloat(span.style.fontSize) * 1.36;
+    if (span.offsetHeight - parseFloat(cs.paddingBottom) > regels * lh + 1) return false;
   }
   return true;
 }
@@ -412,7 +413,7 @@ function schrijflijn(span) {
   return y;
 }
 
-/** Staat alleen Futura Book op deze pc (geen Medium/Heavy)? Dan alles in Futura Book (class futura-boek). */
+/** Welke Futura staat er op deze pc? Staat alleen Futura Book er (geen Medium/Heavy), dan class futura-boek; de bordjes gebruiken die niet meer. */
 export async function kiesFutura(doc = document) {
   const er = async (bronnen) => { try { await new FontFace('lm-test', bronnen).load(); return true; } catch { return false; } };
   // Futura als bestand in Beheer gezet (eigen lettertype met 'Futura' in de naam) telt ook (Robin, 26 nov).
