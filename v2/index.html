@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Labelmaker</title>
+<link rel="icon" type="image/svg+xml" href="assets/app-icon.svg">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/opmaak.css">
 <link rel="stylesheet" href="css/beheer.css">
 <style id="papier">@page { size: 210mm 297mm; margin: 0; }</style>
 </head>
 <body>
+<div id="desktopTitel" hidden><span class="dsl-merk"><svg viewBox="56 79 335 290" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M223 79L391 369H56Z M199 142L76 355.5H322Z"/></svg> LABELMAKER <small>DSL / WAREHOUSE TOOLS</small></span><div class="desktopActies"><button type="button" id="desktopThema" aria-label="Weergave" title="Weergave wijzigen"></button><button type="button" id="desktopPrinters" aria-label="Printers" title="Printerinstellingen"></button><button type="button" id="desktopInstellingen" aria-label="Instellingen" title="Instellingen en updates"></button></div></div>
 <header>
   <h1>Labelmaker</h1>
   <select id="profiel" aria-label="Profiel"></select>
@@ -66,7 +68,7 @@
     </div>
     <ul id="velLijst" class="lijst vel"></ul>
     <div id="leegVel" class="leeg">Printvel is leeg.</div>
-    <div class="acties"><button type="button" id="velLeeg">Printvel leegmaken</button></div>
+    <div class="acties"><button type="button" id="velLeeg">Printvel leegmaken</button><button type="button" id="desktopTests" hidden>Testvoorbeelden</button></div>
   </section>
   <section id="voorbeeld" class="kolom" aria-labelledby="kopVoorbeeld">
     <div class="kop"><h2 id="kopVoorbeeld">Voorbeeld</h2><span id="voorbeeldInfo" class="hint"></span><span id="lettertypeInfo" class="hint lettertype"></span></div>
@@ -78,8 +80,10 @@
     <div id="vellen" class="vellen"></div>
   </section>
 </main>
+<footer id="desktopStatus" aria-label="Printerstatus" hidden></footer>
 <section id="beheerScherm" class="beheer" aria-label="Beheer" hidden></section>
 <div id="printbalk" class="printbalk" role="dialog" aria-label="Printen" hidden></div>
+<div id="desktopToasts" role="status" aria-live="polite" aria-label="Printtaken"></div>
 <div id="drukwerk" class="drukwerk" aria-hidden="true"></div>
 <dialog id="aanvulling"></dialog>
 <script type="module" src="js/app.js"></script>

@@ -3,6 +3,7 @@
 
 import { vul, ontbrekend, standaardSjabloon, veldwaarde, natuurlijkeWaarde, RANDKLEUREN, GROEPEN, groepVan, SUBGROEPEN, subgroepVan, GEEN_QR, zoekScanArtikelen, scanRegels } from './sjablonen.js';
 import { teken, pasAan } from './opmaak.js';
+import { kistControle } from './import.js';
 import { veldInvoer, vraagReeks } from './dialogen.js';
 import { leesReeks, zoneKleur } from './reeks.js';
 import { esc } from './html.js';
@@ -20,6 +21,17 @@ const norm = (s) => String(s ?? '').toLowerCase().replace(/×/g, 'x').replace(/,
  */
 export function startMaken(root, h) {
   const doel = root.getElementById('maken');
+  const desktop = !!window.labelmakerDesktop;
+  const voorkeurSleutel = 'dsl-sjablonen-'+(h.profielId||'dsl');
+  let voorkeur = {favoriet:[],recent:[]};
+  try { const v=JSON.parse(localStorage.getItem(voorkeurSleutel)||'null'); if(v) voorkeur={favoriet:Array.isArray(v.favoriet)?v.favoriet:[],recent:Array.isArray(v.recent)?v.recent:[]}; } catch {}
+  const bewaarVoorkeur=()=>{try{localStorage.setItem(voorkeurSleutel,JSON.stringify(voorkeur));}catch{}};
+  function kiesTegel(id) {
+    if(id!=='auto'&&!h.sjabloon(id)) return;
+    if(desktop&&id!=='auto'){voorkeur.recent=[id,...voorkeur.recent.filter(x=>x!==id)].slice(0,6);bewaarVoorkeur();}
+    m.sjabloonId=id;m.kiezen=false;tekenFormulier();
+    root.querySelector('#makenVelden input, #makenVelden textarea, #makenVelden select')?.focus();
+  }
   const m = { kiezen: false, onthouden: {}, artikel: null, sjabloonId: 'auto', waarden: {}, bewerkt: new Set(), qr: '', qrBewerkt: false, geenQr: false, qrVorig: '', vanRij: null, perExemplaar: false, aantal: 1 };
 
   const sjabloonId = () => (m.sjabloonId !== 'auto' ? m.sjabloonId
@@ -36,7 +48,7 @@ export function startMaken(root, h) {
   // maar een aanvulling op het artikel zelf.
   const onthoudVeld = (naam) => !!m.artikel && !m.artikel.los && !!huidigSjabloon()?.velden?.some(v => v.naam === naam && v.onthouden);
   // Materiaalbordje met bekende kisten: standaard de QR van de eerste kist (die past bij de inhoud).
-  const kistQr = () => (huidigSjabloon()?.velden?.some(v => v.herkomst?.type === 'exemplaar') ? Object.keys(m.artikel?.kisten || {})[0] : '');
+  const kistQr = () => (huidigSjabloon()?.velden?.some(v => v.herkomst?.type === 'exemplaar') ? (Object.entries(m.artikel?.kisten || {}).find(([,v])=>v.status === 'compleet' && v.inhoud)?.[0] || Object.keys(m.artikel?.kisten || {})[0]) : '');
   const qrWaarde = () => (m.qrBewerkt ? m.qr : (kistQr() || m.artikel?.qr || m.artikel?.exemplaren?.[0] || ''));
   // Een QR van het artikel zelf (artikel-QR of een van zijn exemplaren) is geen eigen wijziging.
   const qrEigen = () => m.qrBewerkt && !(m.artikel && (m.qr === (m.artikel.qr || '') || (m.artikel.exemplaren || []).includes(m.qr)));
@@ -105,7 +117,7 @@ export function startMaken(root, h) {
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.id = 'sjabloonVenster';
-      dlg.className = 'sjabloonkeuze';
+      dlg.className = 'sjabloonkeuze dsl-compact-kiezer';
       dlg.setAttribute('aria-labelledby', 'sjabloonVensterKop');
       (root.body || document.body).appendChild(dlg);
       dlg.addEventListener('click', (e) => {
@@ -113,12 +125,10 @@ export function startMaken(root, h) {
         const tegel = e.target.closest('[data-tegel]');
         if (!tegel) return;
         dlg.close();
-        m.sjabloonId = tegel.dataset.tegel; m.kiezen = false;
-        tekenFormulier();
-        root.querySelector('#makenVelden input, #makenVelden textarea, #makenVelden select')?.focus();
+        kiesTegel(tegel.dataset.tegel);
       });
     }
-    const tegel = (s) => `<button type="button" class="tegel${s.id === m.sjabloonId ? ' gekozen' : ''}" data-tegel="${esc(s.id)}"><span class="duim" data-duim="${esc(s.id)}"></span><span class="tnaam">${esc(s.naam)}</span></button>`;
+    const tegel = (s) => `<button type="button" class="tegel${s.id === m.sjabloonId ? ' gekozen' : ''}" data-tegel="${esc(s.id)}"><span class="duim" data-duim="${esc(s.id)}"></span><span class="tnaam">${desktop && voorkeur.favoriet.includes(s.id) ? '★ ' : ''}${esc(s.naam)}</span></button>`;
     // Met een artikel: bovenaan 'Automatisch' (het sjabloon dat bij het artikel hoort).
     const auto = m.artikel ? `<section class="tegelgroep"><h3 class="tegelkop">Bij dit artikel</h3><div class="subgroepen"><div class="subgroep"><div class="tegels">`
       + `<button type="button" class="tegel auto${m.sjabloonId === 'auto' ? ' gekozen' : ''}" data-tegel="auto"><span class="tnaam"><b>Automatisch</b><br>volgt het artikel</span></button></div></div></div></section>` : '';
@@ -207,6 +217,16 @@ export function startMaken(root, h) {
     tekenVelden();
   }
 
+  const isKistSjabloon = sj => !!sj?.velden?.some(v => v.herkomst?.type === 'exemplaar');
+  function kistMelding(sj) {
+    if (!isKistSjabloon(sj) || !m.artikel?.combinatie && !Object.keys(m.artikel?.kisten || {}).length) return '';
+    const qr = qrWaarde(), k = m.artikel?.kisten?.[qr], c = kistControle(m.artikel, qr);
+    const opties = Object.entries(m.artikel?.kisten || {}).map(([q,v]) => `<option value="${esc(q)}"${q === qr ? ' selected' : ''}>${esc(v.nr)} · ${esc(v.status || 'onbekend')}</option>`).join('');
+    const ontbreekt = [!k?.nr && 'kistnummer', !k?.gewicht && 'gewicht', !k?.inhoud && 'inhoud'].filter(Boolean);
+    const tekst = c.klaar ? 'Rentman: compleet, gegevens aanwezig.' : 'Controle nodig: ' + [c.status, c.afwijkend && 'inhoud wijkt af tussen exemplaren', ontbreekt.length && 'ontbreekt: ' + ontbreekt.join(', ')].filter(Boolean).join(' · ');
+    return `<div class="veld breed"><span>Combinatiecontrole</span>${opties ? '<select id="makenKistSelect" aria-label="Kies kistexemplaar"><option value="">Kies exemplaar…</option>'+opties+'</select>' : ''}<p class="inhoudtip${c.klaar ? '' : ' let-op'}">${esc(tekst)}</p>${!c.klaar && c.advies && c.afwijkend ? '<button type="button" id="makenKistAdvies">Gebruik inhoud complete exemplaren (controleren)</button>' : ''}</div>`;
+  }
+
   function tekenVelden() {
     const sj = huidigSjabloon();
     const art = basisArtikel(), o = overrides();
@@ -243,7 +263,7 @@ export function startMaken(root, h) {
       if ((hi - 1) % 2 === 1) [velden[hi], velden[hi + 1]] = [velden[hi + 1], velden[hi]];
     }
     const ex = m.artikel?.exemplaren?.length ? `<label class="vink breed"><input type="checkbox" id="makenPerEx"${m.perExemplaar ? ' checked' : ''}> Eén per exemplaar (${m.artikel.exemplaren.length})</label>` : '';
-    root.getElementById('makenVelden').innerHTML = velden.join('')
+    root.getElementById('makenVelden').innerHTML = kistMelding(sj) + velden.join('')
       + qrRegel(sj)
       + `<label class="veld"><span>Aantal</span><input type="number" name="__aantal" min="1" max="999" value="${m.aantal}"></label>` + ex;
     vulInhoud();
@@ -392,8 +412,22 @@ export function startMaken(root, h) {
   // ---------- op printvel ----------
   async function opVel() {
     neemAlleVelden();
-    for (const naam of Object.keys(m.onthouden)) await bewaarOnthouden(naam);
     const sj = huidigSjabloon();
+    if (isKistSjabloon(sj) && m.artikel && (m.artikel.combinatie || Object.keys(m.artikel.kisten || {}).length)) {
+      const qrs = m.perExemplaar ? m.artikel.exemplaren || [] : [qrWaarde()];
+      const afwijkend = qrs.filter(q => !kistControle(m.artikel, q).mag);
+      if (m.perExemplaar && afwijkend.length) {
+        h.melding('Controleer eerst de '+afwijkend.length+' incomplete, afwijkende of onbekende exemplaren afzonderlijk. Schakel Eén per exemplaar uit.', true); return;
+      }
+      // Inhoud die je nu voor dit exemplaar aanpast telt als gecontroleerd. Eerder onthouden inhoud ook,
+      // maar niet voor een exemplaar dat Rentman incompleet noemt of dat afwijkt.
+      const c = kistControle(m.artikel, qrWaarde());
+      const onthoudenGeldt = Object.hasOwn(artikelAanv(),'Inhoud') && ['compleet','onbekend'].includes(c.status) && !c.afwijkend;
+      if (!m.perExemplaar && afwijkend.length && !m.bewerkt.has('Inhoud') && m.inhoudVan !== qrWaarde() && !onthoudenGeldt) {
+        h.melding('Controleer de inhoud van dit exemplaar en pas het inhoudsveld aan of gebruik het voorgestelde complete voorbeeld.', true); return;
+      }
+    }
+    for (const naam of Object.keys(m.onthouden)) await bewaarOnthouden(naam);
     if (!sj) return;
     const art = basisArtikel(), o = overrides();
     const mist = ontbrekend(sj, art, o);
@@ -498,11 +532,12 @@ export function startMaken(root, h) {
   function neemVeld(t) {
     if (!t.name || t.name === '__geenqr' || t.name === '__aantal' || t.type === 'checkbox' || t.disabled) return false;
     if (t.name === '__qr') {
-      if (m.qrBewerkt && m.qr === t.value.trim()) return false;
+      if (m.qrBewerkt ? m.qr === t.value.trim() : t.defaultValue === t.value) return false;
       m.qr = t.value.trim(); m.qrBewerkt = true;
     } else if (onthoudVeld(t.name)) {
       if (Object.hasOwn(m.onthouden, t.name) ? m.onthouden[t.name] === t.value : t.defaultValue === t.value) return false;
       m.onthouden[t.name] = t.value;
+      if (t.name === 'Inhoud') m.inhoudVan = qrWaarde();
     } else {
       if (m.bewerkt.has(t.name) ? (m.waarden[t.name] ?? '') === t.value : t.defaultValue === t.value) return false;
       m.waarden[t.name] = t.value; m.bewerkt.add(t.name);
@@ -526,6 +561,12 @@ export function startMaken(root, h) {
   });
   doel.addEventListener('change', (e) => {
     const t = e.target;
+    if (t.id === 'makenKistSelect') {
+      if (!t.value) return;
+      m.qr = t.value; m.qrBewerkt = true; m.geenQr = false;
+      for (const naam of ['Kistnummer','Gewicht','Inhoud']) { m.bewerkt.delete(naam); delete m.waarden[naam]; delete m.onthouden[naam]; }
+      tekenVelden(); return;
+    }
     if (t.id === 'makenPerEx') { m.perExemplaar = t.checked; return; }
     if (t.name === '__geenqr') { zetZonderQr(t.checked); return; }
     if (t.tagName !== 'SELECT' && t.name && neemVeld(t) && !onthoudVeld(t.name)) { clearTimeout(voorbeeldTimer); tekenVoorbeeld(); }
@@ -541,8 +582,20 @@ export function startMaken(root, h) {
     }
   });
   doel.addEventListener('click', (e) => {
+    const ster=e.target.closest('[data-favoriet]');
+    if(ster&&desktop){const id=ster.dataset.favoriet;voorkeur.favoriet=voorkeur.favoriet.includes(id)?voorkeur.favoriet.filter(x=>x!==id):[...voorkeur.favoriet,id];bewaarVoorkeur();tekenTegels();return;}
+    const tegel=e.target.closest('[data-tegel]');
+    if(tegel&&desktop){kiesTegel(tegel.dataset.tegel);return;}
     const li = e.target.closest('#makenTreffers li');
     if (li) { koppel(h.perId().get(li.dataset.id)); return; }
+    if (e.target.closest('#makenKistAdvies')) {
+      const c = kistControle(m.artikel, qrWaarde());
+      if (c.advies) {
+        m.waarden.Inhoud = c.advies; m.bewerkt.add('Inhoud');
+        tekenVelden(); h.melding('Inhoud van complete exemplaren overgenomen voor dit bordje. Controleer vóór printen.');
+      }
+      return;
+    }
     if (e.target.closest('#makenKies, #makenSoort')) { kiesvenster(); return; }
     if (e.target.closest('#makenLos')) { m.artikel = null; m.bewerkt.clear(); m.waarden = {}; m.onthouden = {}; m.qrBewerkt = false; tekenFormulier(); return; }
     if (e.target.closest('#makenReeks')) { reeksOpVel().catch(err => h.melding('Lijst verwerken mislukt: ' + err.message, true)); return; }
@@ -550,7 +603,7 @@ export function startMaken(root, h) {
     if (e.target.closest('#makenOpVel')) opVel().catch(err => h.melding('Op het printvel zetten mislukt: ' + err.message, true));
   });
 
-  herstelConcept();
+  if (!desktop) herstelConcept();
   tekenFormulier();
-  return { laad, reset, scan, vernieuw: tekenFormulier };
+  return { laad, reset, scan, vernieuw: tekenFormulier, kiesvenster, opStart };
 }

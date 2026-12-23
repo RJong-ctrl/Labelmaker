@@ -193,3 +193,28 @@
 .signb.scanlijst .snaam{justify-content:flex-end}
 .signb.scanlijst .scode{margin-top:1.2mm;letter-spacing:.02em;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .signb.scanlijst .sleeg{flex:1 1 auto;color:#c8c8c8;font-size:10pt;text-transform:uppercase;letter-spacing:.08em;padding-top:4mm}
+
+/* Modern A5 DSL (Robin): monochroom, Arial, vaste fysieke lijngewichten. */
+.signb.kist-modern.modern-a5{border:1mm solid #000}
+.signb.modern-a5 .kinhoudkop{flex:none;font:700 8pt/1.2 "Liberation Sans",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#555;padding:2mm 0 1mm}
+.signb.modern-a5 .kr{grid-template-columns:1.75em minmax(0,1fr);column-gap:.25em;padding:.2em 0;line-height:1.2;border-bottom:.2mm solid #d4d4d4}
+.signb.modern-a5 .kr.kop{grid-template-columns:1fr}
+.signb.modern-a5 .kr.noot{border-bottom:0}
+.signb.modern-a5 .ka{text-align:left}
+.signb.modern-a5 .krechts{gap:2mm}
+.signb.modern-a5 .kbot{gap:2mm}
+.signb.modern-a5 .kgew{min-width:0}
+/* 18 pt: Robins keuze (16 dec) */
+.signb.modern-a5 .kgew b{font-size:18pt;white-space:normal;overflow-wrap:anywhere}
+.signb.modern-a5 .ksticker{border-radius:1mm}
+.signb.modern-a5 .ft{margin-top:2mm!important;padding-top:1mm!important}
+
+@font-face{font-family:"Liberation Sans";font-weight:400 500;font-display:block;src:url("../fonts/LiberationSans-Regular.ttf") format("truetype")}
+@font-face{font-family:"Liberation Sans";font-weight:600 900;font-display:block;src:url("../fonts/LiberationSans-Bold.ttf") format("truetype")}
+.signb[data-lettertype=liberation],.futura-boek .signb[data-lettertype=liberation],.lbl[data-lettertype=liberation]{font-family:"Liberation Sans",Arial,sans-serif}
+.signb[data-lettertype=liberation] .qc{font-family:inherit}
+.signb.modern-compact .kinhoudkop{font-size:7pt;padding:1mm 0 .5mm}
+.signb.modern-compact .kgew b{font-size:11pt}
+.signb.modern-compact .kgew span{font-size:8pt}   /* labels minstens 8 pt (Robin, 16 dec) */
+.signb.modern-compact .kbot.klein{margin-top:1mm}
+.signb.modern-compact .kbot.smal .qbox{margin-top:auto}
