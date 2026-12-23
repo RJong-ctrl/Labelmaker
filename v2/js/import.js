@@ -60,7 +60,11 @@ export function importeer(rijen, kolommen = RENTMAN) {
     });
   }
   const kisten = kistenUit(rijen, index);
-  for (const a of artikelen) if (kisten.has(a.code)) a.kisten = kisten.get(a.code);
+  for (const a of artikelen) if (kisten.has(a.code)) {
+    a.kisten = kisten.get(a.code);
+    // QR's uit de exemplarenregels zijn ook beschikbaar als de verzamelkolom ontbreekt.
+    a.exemplaren = [...new Set([...a.exemplaren, ...Object.keys(a.kisten)])];
+  }
   return { artikelen, ontbrekend };
 }
 
@@ -95,7 +99,7 @@ function kistenUit(rijen, index) {
     if (!inhoud.has(ouder)) inhoud.set(ouder, new Map());
     const naam = naamVan(rij).replace(/\s+/g, ' ');
     const tel = inhoud.get(ouder);
-    tel.set(naam, (tel.get(naam) || 0) + 1);
+    if (naam) tel.set(naam, (tel.get(naam) || 0) + 1);
   }
   for (const rij of rijen.slice(1)) {
     const nr = cel(rij, k.nr), qr = cel(rij, k.qr), code = cel(rij, index.code ?? -1);
@@ -105,9 +109,27 @@ function kistenUit(rijen, index) {
     if (!uit.has(code)) uit.set(code, {});
     uit.get(code)[qr] = {
       nr,
+      status: cel(rij, k.status).toLowerCase(),
       inhoud: tel ? [...tel].map(([naam, n]) => `${n} ${naam}`).join('\n') : '',
       gewicht: gewichtNl(cel(rij, k.gewicht)),
     };
   }
   return uit;
+}
+
+// Vergelijk uitsluitend daadwerkelijk complete exemplaren van hetzelfde artikel.
+// Geen afgeleide inhoud opslaan als feit; verschillen tussen complete exemplaren blijven zichtbaar.
+export function kistControle(artikel, qr) {
+  const kisten = Object.values(artikel?.kisten || {});
+  const kist = artikel?.kisten?.[qr];
+  if (!kist) return { status: 'onbekend', advies: '', afwijkend: false, mag: false, klaar: false };
+  const sleutel = tekst => String(tekst || '').split('\n').map(r => norm(r)).filter(Boolean).sort().join('\n');
+  const compleet = kisten.filter(k => k.status === 'compleet' && k.inhoud);
+  const varianten = new Map(compleet.map(k => [sleutel(k.inhoud), k.inhoud]));
+  const advies = varianten.size === 1 ? [...varianten.values()][0] : '';
+  const afwijkend = varianten.size > 1 || (!!advies && sleutel(kist.inhoud) !== sleutel(advies));
+  const status = kist.status || 'onbekend';
+  // De openbare basis bevat geen status en gewicht mag je zelf invullen: dat alleen melden, niet tegenhouden.
+  const mag = ['compleet', 'onbekend'].includes(status) && !!kist.inhoud && !!kist.nr && !afwijkend;
+  return { status, advies, afwijkend, mag, klaar: mag && status === 'compleet' && !!kist.gewicht };
 }

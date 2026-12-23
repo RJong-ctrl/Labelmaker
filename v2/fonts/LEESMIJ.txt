@@ -6,3 +6,7 @@ op elke pc hetzelfde worden getekend (ook offline):
   Bewerkt: beperkt tot Latijnse tekens en omgezet naar WOFF.
 - Barlow Condensed (Jeremy Tribby, SIL Open Font License, zie OFL-Barlow.txt) —
   voor de labels op de Citizen. Ongewijzigd.
+
+- Liberation Sans Regular/Bold — SIL Open Font License 1.1, zie OFL-Liberation.txt.
+  Ongewijzigde TTF-bestanden uit https://github.com/shantigilbert/liberation-fonts-ttf.
+  Nieuwe standaard voor bordjes en labels; lokaal en offline beschikbaar.
