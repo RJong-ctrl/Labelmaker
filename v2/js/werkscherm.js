@@ -594,10 +594,10 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
       finally { knop.disabled=false; }
     });
   }
-  // Ctrl+N werkt alleen in de Windows-app: een browser opent dan zelf een nieuw venster.
+  // Ctrl+N alleen in de Windows-app: een browser opent dan zelf een nieuw venster en het formulier moet blijven staan.
   root.addEventListener('keydown',e=>{
     if(!e.ctrlKey||e.altKey||e.shiftKey||e.repeat||location.hash==='#beheer'||root.querySelector('dialog[open]')) return;
-    if(e.key.toLowerCase()==='n'){e.preventDefault();zetPaneel('maken');maken.reset();}
+    if(window.labelmakerDesktop&&e.key.toLowerCase()==='n'){e.preventDefault();zetPaneel('maken');maken.reset();}
     if(e.key.toLowerCase()==='p'){e.preventDefault();printen(st.tab);}
   });
   if(window.labelmakerDesktop?.printerstatus){

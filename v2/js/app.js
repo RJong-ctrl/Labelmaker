@@ -134,11 +134,10 @@ if (location.hash === '#beheer') toonScherm();
   // Bordjes gebruiken geen Futura meer (ook de oude instelling 'futura' wordt Liberation Sans, 18 dec):
   // dan ook geen melding om een Futura-bestand te kiezen.
   document.getElementById('futuraMelding').hidden = true;
-  if (['liberation', 'futura'].includes(model.effectief().huisstijl?.lettertype || 'liberation')) {
-    const info = document.getElementById('lettertypeInfo');
-    info.textContent = 'Lettertype: Liberation Sans';
-    info.title = 'Meegeleverd met de Labelmaker en gelijk van maat aan Arial, dus op elke pc hetzelfde. Een ander lettertype kies je in Beheer > Huisstijl.';
-  }
+  const naam = { barlow: 'Barlow Condensed', arial: 'Arial', eigen: 'eigen lettertype' }[model.effectief().huisstijl?.lettertype] || 'Liberation Sans';
+  const info = document.getElementById('lettertypeInfo');
+  info.textContent = 'Lettertype: ' + naam;
+  info.title = 'Standaard is Liberation Sans: meegeleverd en gelijk van maat aan Arial. Een ander lettertype kies je in Beheer > Huisstijl.';
 })();
 
 document.getElementById('futuraKies').addEventListener('click', () => document.getElementById('futuraBestand').click());

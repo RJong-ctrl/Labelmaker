@@ -492,6 +492,25 @@ class WebStart(PaginaTest):
         self.assertEqual(p.evaluate('document.documentElement.dataset.theme'), 'dark')
         self.assertEqual(self.fouten, [])
 
+    def test_ctrl_n_wist_het_formulier_niet(self):
+        from playwright.sync_api import expect
+        p = self.pagina
+        p.locator('#sjabloonVenster [data-tegel="locatie"]').click()
+        veld = p.locator('#makenVelden input[type="text"]').first
+        veld.fill('A-01')
+        p.evaluate("() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', ctrlKey: true, bubbles: true }))")
+        p.wait_for_timeout(200)
+        expect(veld).to_have_value('A-01')
+
+    def test_lettertype_uit_beheer_op_het_scherm(self):
+        from playwright.sync_api import expect
+        p = self.pagina
+        p.evaluate('''async () => { const { openOpslag } = await import('./js/opslag.js'); const { laadModel } = await import('./js/model.js');
+            const m = await laadModel(await openOpslag('dsl'), 'dsl'); await m.zetInstelling('huisstijl', { ...m.effectief().huisstijl, lettertype: 'arial' }); }''')
+        p.reload()
+        p.wait_for_selector('body[data-klaar="1"]')
+        expect(p.locator('#lettertypeInfo')).to_have_text('Lettertype: Arial')
+
     def test_testvoorbeelden_en_ctrl_p(self):
         from playwright.sync_api import expect
         p = self.pagina

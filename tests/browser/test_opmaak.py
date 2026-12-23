@@ -351,19 +351,6 @@ class FuturaKeuze(PaginaTest):
         self.assertEqual(uit, {'boek': False, 'vet': False})
         self.assertNotIn('futura-boek', p.evaluate('document.documentElement.className'))
 
-    def test_lettertype_zichtbaar_in_voorbeeld(self):
-        """Robin, 26 nov: op het scherm staat welk lettertype de bordjes op deze pc krijgen."""
-        from playwright.sync_api import expect
-        p = self.pagina
-        p.evaluate("async () => (await import('./js/opmaak.js')).kiesFutura()")
-        info = p.locator('#lettertypeInfo')
-        expect(info).to_contain_text('Jost')
-        expect(info).to_have_attribute('title', re.compile('Futura Bk BT'))
-        # met Futura Book (zoals bij Robin): de naam van Futura, vet door de browser
-        p.evaluate("(await import('./js/opmaak.js')).toonLettertype({ boek: true, vet: false })".join(['async () => ', '']))
-        expect(info).to_contain_text('Futura Book BT')
-        expect(info).to_contain_text('vet nagemaakt')
-
     def test_futura_als_bestand_in_beheer(self):
         """Robin, 26 nov: Futura niet in Windows geïnstalleerd, wel als bestand gegeven. Een eigen lettertype met
         'Futura' in de naam (Beheer, alleen op deze pc) wordt de Futura van de bordjes."""
