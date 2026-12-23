@@ -117,7 +117,7 @@ export function startMaken(root, h) {
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.id = 'sjabloonVenster';
-      dlg.className = 'sjabloonkeuze' + (desktop ? ' dsl-compact-kiezer' : '');
+      dlg.className = 'sjabloonkeuze dsl-compact-kiezer';
       dlg.setAttribute('aria-labelledby', 'sjabloonVensterKop');
       (root.body || document.body).appendChild(dlg);
       dlg.addEventListener('click', (e) => {
@@ -605,5 +605,5 @@ export function startMaken(root, h) {
 
   if (!desktop) herstelConcept();
   tekenFormulier();
-  return { laad, reset, scan, vernieuw: tekenFormulier, kiesvenster };
+  return { laad, reset, scan, vernieuw: tekenFormulier, kiesvenster, opStart };
 }
