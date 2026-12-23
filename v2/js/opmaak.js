@@ -413,7 +413,7 @@ function schrijflijn(span) {
   return y;
 }
 
-/** Staat alleen Futura Book op deze pc (geen Medium/Heavy)? Dan alles in Futura Book (class futura-boek). */
+/** Welke Futura staat er op deze pc? Staat alleen Futura Book er (geen Medium/Heavy), dan class futura-boek; de bordjes gebruiken die niet meer. */
 export async function kiesFutura(doc = document) {
   const er = async (bronnen) => { try { await new FontFace('lm-test', bronnen).load(); return true; } catch { return false; } };
   // Futura als bestand in Beheer gezet (eigen lettertype met 'Futura' in de naam) telt ook (Robin, 26 nov).
