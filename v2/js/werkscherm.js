@@ -22,6 +22,15 @@ const KOLOMVELDEN = ['naam', 'code', 'qr', 'exemplaren', 'locatie', 'map', 'pad'
 const norm = (s) => String(s ?? '').toLowerCase().replace(/×/g, 'x').replace(/,/g, '.').replace(/\s+/g, ' ').trim();
 const nlSort = new Intl.Collator('nl', { numeric: true, sensitivity: 'base' });
 
+function eersteStart() {
+  if (window.labelmakerDesktop) return true;
+  try {
+    if (sessionStorage.getItem('labelmaker-gestart')) return false;
+    sessionStorage.setItem('labelmaker-gestart', '1');
+  } catch { /* geen opslag: dan elke keer */ }
+  return true;
+}
+
 export async function start(root, model, { waarschuwing = '', profielId = 'dsl', herlaad = () => location.reload() } = {}) {
   const $ = (id) => root.getElementById(id);
   const st = {
@@ -32,6 +41,8 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
     tab: 'label', map: null, combinaties: false,
   };
   const E = () => model.effectief();
+  let printerStatus = null;
+  const printerGereed = p => !window.labelmakerDesktop || printerStatus?.[p]?.status === 'found';
   const sjabloon = (id) => E().sjablonen.find(s => s.id === id);
   const inst = (await model.pcInstelling('werkscherm')) || {};
   st.tab = inst.tab === 'a4' ? 'a4' : 'label';
@@ -163,8 +174,8 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
     const labelNaam = E().printers?.label?.naam?.split(' ')[0] || 'label';
     $('printLabel').textContent = `Print ${nL} op ${labelNaam}`;
     $('printA4').textContent = `Print ${nA} op A4`;
-    $('printLabel').disabled = !nL;
-    $('printA4').disabled = !nA;
+    $('printLabel').disabled = !nL || !printerGereed('label');
+    $('printA4').disabled = !nA || !printerGereed('a4');
     $('tabLabel').textContent = `${labelNaam} (${nL})`;
     $('tabA4').textContent = `A4 (${nA})`;
     $('tabLabel').setAttribute('aria-selected', st.tab === 'label');
@@ -299,14 +310,47 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
     melding(bestaand ? `Los item "${item.naam}" bijgewerkt.` : `Los item "${item.naam}" gemaakt en aangevinkt. Kies nu Bordje of strook, QR-label of Locatielabel.`);
   }
 
+  // Voortgang is onbepaald: Windows geeft geen betrouwbare percentages terug.
+  function printToast(printer, aantal, eerste) {
+    if (!window.labelmakerDesktop) return () => {};
+    const vak=$('desktopToasts');
+    if(!vak) return () => {};
+    const kaart=root.createElement('div');
+    kaart.className='desktop-toast';
+    kaart.dataset.fase='busy';
+    const icoon=root.createElement('span');icoon.className='toast-icoon';icoon.setAttribute('aria-hidden','true');
+    const tekst=root.createElement('div');tekst.className='toast-tekst';
+    const kop=root.createElement('strong');
+    const detail=root.createElement('span');
+    const sluit=root.createElement('button');sluit.type='button';sluit.textContent='×';sluit.setAttribute('aria-label','Melding sluiten');sluit.hidden=true;
+    const balk=root.createElement('div');balk.className='toast-voortgang';balk.setAttribute('aria-hidden','true');
+    const naam=printerStatus?.[printer]?.naam||(printer==='label'?'Citizen':'A4');
+    const omschrijving=eerste?'Eerste '+(printer==='label'?'label':'vel'):aantal+' '+(aantal===1?'item':'items');
+    kop.textContent='Printopdracht voorbereiden…';detail.textContent=naam+' · '+omschrijving;
+    tekst.append(kop,detail);kaart.append(icoon,tekst,sluit,balk);vak.append(kaart);
+    sluit.addEventListener('click',()=>kaart.remove());
+    const begin=Date.now();
+    return (fase)=>{
+      if(fase==='sending'){kop.textContent='Naar printer versturen…';return;}
+      kaart.dataset.fase=fase?'done':'error';
+      icoon.textContent=fase?'✓':'!';
+      kop.textContent=fase?'Printopdracht verstuurd':'Printen mislukt';
+      detail.textContent=naam+(fase?' · Overgedragen aan Windows':' · Controleer de printer');
+      sluit.hidden=false;
+      setTimeout(()=>kaart.remove(),Math.max(0,800-(Date.now()-begin))+(fase?3200:8000));
+    };
+  }
   let printBezig = false;
   async function printen(printer, alleenEerste = false) {
     const items = st.vel[printer];
     if (!som(items) || printBezig) return;
+    if (!printerGereed(printer)) { melding('Printer niet beschikbaar of nog niet ingesteld.', true); return; }
     printBezig = true;
-    let gelukt;
-    try { gelukt = await print(printer, items, context(), { alleenEerste }); }
-    finally { printBezig = false; }
+    let gelukt=false;
+    const toast=printToast(printer,som(items),alleenEerste);
+    try { gelukt = await print(printer, items, context(), { alleenEerste, voortgang:toast }); }
+    catch(e){melding('Printen mislukt: '+(e?.message||e),true);}
+    finally { printBezig = false; toast(!!gelukt); }
     if (!gelukt || alleenEerste) return;
     const tijd = Date.now();
     const regels = items.map(it => ({ ...it, tijd }));
@@ -479,7 +523,7 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
   }
 
   // ---------- panelen: Maken (standaard) en Lijst ----------
-  let paneel = inst.paneel === 'lijst' ? 'lijst' : 'maken';
+  let paneel = !window.labelmakerDesktop && inst.paneel === 'lijst' ? 'lijst' : 'maken';
   function zetPaneel(p) {
     if (paneel === p && !$('maken').hidden === (p === 'maken')) return;
     paneel = p;
@@ -517,8 +561,81 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
     maken?.vernieuw();
   }
 
+  // Desktoptestset: tijdelijke losse items, nooit de echte artikelbasis aanpassen.
+  if ($('desktopTests')) {
+    const knop = $('desktopTests');
+    knop.hidden = false;
+    knop.addEventListener('click', async () => {
+      knop.disabled = true;
+      const voorbeelden = [
+        ['qrlabel','QR-label','TEST-QR-01','A-01',1],
+        ['qrlabel-half','Half label','TEST-QR-02','A-02',2],
+        ['locatie','Locatielabel','TEST-LOC-01','TEST-A-03',1],
+        ['kist-modern','Flightcase LED spot','TEST-CASE-01','B-01',1],
+        ['kist-bw1000','B&W case 1000','TEST-CASE-02','B-02',1],
+        ['kist-bw6040','B&W case 6040','TEST-CASE-03','B-03',1]
+      ];
+      let toegevoegd = 0;
+      try {
+        for (const [sid,naam,qr,locatie,aantal] of voorbeelden) {
+          const sj = sjabloon(sid);
+          if (!sj || !['label','a4'].includes(sj.printer)) continue;
+          const id = 'desktop-test-' + sid;
+          if (st.vel.label.some(i=>i.artikel===id) || st.vel.a4.some(i=>i.artikel===id) || E().artikelen.some(a=>(a.id||a.code)===id)) continue;
+          await model.zetLosItem({id,naam:'TEST - '+naam,code:qr,qr,locatie,exemplaren:[],tijdelijk:true,soort:'bulk',type:'Los item',map:'Losse items',pad:'',combinatie:false,aantal:0,sjabloon:sid});
+          if (sj.printer==='a4') await model.zetAanvulling(id,{Kistnummer:qr,Gewicht:'12,5',Inhoud:'2 LED spots\n2 Voedingskabels\n1 Handleiding'});
+          voegToe(sj.printer,{sjabloon:sid,artikel:id,qr,aantal});
+          toegevoegd++;
+        }
+        await bewaarVel();
+        indexeer(); st.tab='label'; bewaarInst(); tekenVel();
+        melding(toegevoegd ? 'Testvoorbeelden toegevoegd. Bekijk Citizen en A4; printen gebeurt alleen op jouw verzoek.' : 'Testvoorbeelden staan al op het printvel of zijn niet beschikbaar.');
+      } catch(e) { indexeer(); tekenVel(); opslagFout(e); }
+      finally { knop.disabled=false; }
+    });
+  }
+  // Ctrl+N werkt alleen in de Windows-app: een browser opent dan zelf een nieuw venster.
+  root.addEventListener('keydown',e=>{
+    if(!e.ctrlKey||e.altKey||e.shiftKey||e.repeat||location.hash==='#beheer'||root.querySelector('dialog[open]')) return;
+    if(e.key.toLowerCase()==='n'){e.preventDefault();zetPaneel('maken');maken.reset();}
+    if(e.key.toLowerCase()==='p'){e.preventDefault();printen(st.tab);}
+  });
+  if(window.labelmakerDesktop?.printerstatus){
+    const statusbalk=$('desktopStatus');
+    statusbalk.hidden=false;
+    let controleBezig=false;
+    const controle=async()=>{
+      if(controleBezig)return;
+      controleBezig=true;
+      try{printerStatus=await window.labelmakerDesktop.printerstatus();}
+      catch{printerStatus=null;}
+      finally{controleBezig=false;}
+      statusbalk.replaceChildren(...[['label','Citizen'],['a4','A4'],['a3','A3']].map(([p,label])=>{
+        const info=printerStatus?.[p];
+        const span=root.createElement('span');
+        span.dataset.status=info?.status||'unknown';
+        const tekst={found:'Herkend door Windows',missing:'Niet beschikbaar',unset:'Niet ingesteld',unknown:'Status onbekend'};
+        span.textContent=label+': '+(info?.status==='found'?info.naam:(info?.naam?info.naam+' — ':'')+tekst[span.dataset.status]);
+        span.title=span.textContent+(info?.status==='found'?' — Herkend door Windows (fysieke online-status niet gegarandeerd)':'');
+        return span;
+      }));
+      for(const [p,id] of [['label','printLabel'],['a4','printA4']]){
+        $(id).disabled=!som(st.vel[p])||!printerGereed(p);
+        $(id).title=printerGereed(p)?'Direct printen':'Printer niet beschikbaar of niet ingesteld';
+        const b=root.querySelector('#printMenu [data-printer="'+p+'"]');
+        if(b)b.disabled=!som(st.vel[p])||!printerGereed(p);
+      }
+    };
+    void controle();
+    setInterval(controle,5000);
+    window.addEventListener('focus',controle);
+    $('desktopPrinters').addEventListener('click',()=>setTimeout(controle,700));
+  }
   await vernieuw(false);
   if (waarschuwing) melding(waarschuwing, true);
   (paneel === 'maken' ? $('makenZoek') : $('zoek'))?.focus();
+  // Opent met het volledige sjabloonoverzicht, eenmaal per start: in de browser dus niet opnieuw na F5
+  // en niet over een teruggehaald concept heen.
+  if (paneel === 'maken' && location.hash !== '#beheer' && eersteStart() && maken.opStart()) maken.kiesvenster();
   return { vernieuw, melding };
 }

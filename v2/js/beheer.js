@@ -43,7 +43,7 @@ const ONDERDELEN = [
 const PINCODE = { id: 'pincode', titel: 'Pincode' };
 
 const ACTIES = { bordje: 'Bordje of strook', qrlabel: 'QR-label', locatie: 'Locatielabel', kist: 'Kist met bekende inhoud' };
-const LETTERTYPES = { futura: 'Futura', barlow: 'Barlow Condensed', arial: 'Arial', eigen: 'Eigen lettertype' };
+const LETTERTYPES = { liberation: 'Liberation Sans (standaard)', futura: 'Futura (oude instelling)', barlow: 'Barlow Condensed', arial: 'Arial', eigen: 'Eigen lettertype' };
 const AFBEELDINGEN = { logo: 'Logo', certIcoon: 'Certificaat-icoon' };
 const MAX_AFBEELDING = 300 * 1024;
 const MAX_LETTERTYPE = 5 * 1024 * 1024;
@@ -396,7 +396,7 @@ export async function startBeheer(root, model, { profielId = model.profielId, te
       + `<textarea data-huisstijl="voet" rows="3" spellcheck="false">${esc((hs.voet || []).join('\n'))}</textarea></label>`
       + afbeelding('logo') + afbeelding('certIcoon')
       + '<fieldset class="keuzes"><legend>Lettertype</legend>'
-      + Object.entries(LETTERTYPES).map(([k, t]) => `<label class="vink"><input type="radio" name="lettertype" value="${k}"${(hs.lettertype || 'futura') === k ? ' checked' : ''}> ${t}</label>`).join('')
+      + Object.entries(LETTERTYPES).map(([k, t]) => `<label class="vink"><input type="radio" name="lettertype" value="${k}"${((hs.lettertype === 'futura' ? 'liberation' : hs.lettertype) || 'liberation') === k ? ' checked' : ''}> ${t}</label>`).join('')
       + '</fieldset>'
       + '<div class="upload"><h3>Eigen lettertype</h3>'
       + '<p class="hint">Alleen op deze pc. Wordt niet gepubliceerd (licentie van het lettertype). Heet het bestand Futura (bv. Futura Bk BT Book.ttf), dan wordt het de Futura van de bordjes.</p>'

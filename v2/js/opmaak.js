@@ -15,11 +15,11 @@ export const HUISSTIJL_DSL = {
     'DSL Geluids- & Lichtverhuur, De Fok 23, 1742 PC Schagen',
     'Tel. 0224-218130 | info@dslverhuur.nl | www.dslverhuur.nl',
   ],
-  lettertype: 'DSL Futura',
+  lettertype: 'liberation',
   labelLettertype: 'DSL Label',
 };
 
-const LETTERTYPEN = ['futura', 'barlow', 'arial', 'eigen'];
+const LETTERTYPEN = ['liberation', 'futura', 'barlow', 'arial', 'eigen'];
 
 /** Huisstijl (profiel of oud formaat) in één vaste vorm; onbekende lettertypen worden Futura. */
 function huisstijlVan(hs) {
@@ -30,7 +30,7 @@ function huisstijlVan(hs) {
     voet: Array.isArray(h.voet) ? h.voet.map(l => String(l ?? '').trim()).filter(Boolean) : [],
     // Alleen een ingebouwde afbeelding (data-URL): nooit een bron van buiten.
     certIcoon: /^data:image\//i.test(tekst(h.certIcoon) || '') ? tekst(h.certIcoon) : null,
-    lettertype: LETTERTYPEN.includes(h.lettertype) ? h.lettertype : 'futura',   // ook het oude 'DSL Futura'
+    lettertype: LETTERTYPEN.includes(h.lettertype) ? h.lettertype : 'liberation',   // ook het oude 'DSL Futura'
   };
 }
 
@@ -58,6 +58,15 @@ const vak = (klasse, max, html, stijl = '', min = 3, regels = 0) =>
 
 // ---------- bordjes en stroken ----------
 
+// Alleen expliciet herkenbare software-/firmwareversies verwijderen uit de drukweergave.
+// Artikelbron, QR en modelnummers blijven ongewijzigd.
+export function zonderSoftwareversie(tekst) {
+  return String(tekst ?? '')
+    .replace(/\(\s*(?:SW|FW|software|firmware)(?:\s*versie)?\s*[:=]?\s*v?\d+(?:[._-]\d+)*(?:[a-z])?\s*\)/gi,'')
+    .replace(/\b(?:SW|FW|software|firmware)(?:\s*versie)?\s*[:=]?\s*v?\d+(?:[._-]\d+)*(?:[a-z])?\b/gi,'')
+    .replace(/[ \t]{2,}/g,' ').replace(/\s*[-–,:;]\s*$/,'').trim();
+}
+
 function bordje(i, hs) {
   const W = i.formaat.b, H = i.formaat.h;
   const wand = i.opmaak === 'wand', kist = i.opmaak === 'kist-modern', scan = i.opmaak === 'scanlijst';
@@ -68,9 +77,12 @@ function bordje(i, hs) {
   const breed = wand && W / H > 2.5;
   // Modern materiaalbordje: smallere band (Robin, 16 dec: 24 mm alleen voor het logo was te veel).
   const bw = scan ? 26 : kist ? Math.min(W, H) * 0.115 : breed ? Math.min(W * 0.15, H * 0.3) : wand || kist ? Math.min(W, H) * 0.17 : staand ? W * 0.19 : Math.min(W * 0.15, H * 0.3);
-  const gap = staand ? 4 * f : 3.5 * f, pad = staand ? 4 * f : 3 * f;
+  const modernA5 = kist && i.sjabloon === 'kist-modern' && W === 200 && H === 140;
+  const modernDsl = kist && ['kist-modern','kist-bw1000','kist-bw6040','speakertas'].includes(i.sjabloon);
+  const compact = modernDsl && !modernA5;
+  const gap = modernDsl ? (compact ? 2.5 : 3.5) : staand ? 4 * f : 3.5 * f, pad = modernDsl ? (compact ? 2.5 : 3.5) : staand ? 4 * f : 3 * f;
   // '[Case]' uit Rentman is overbodig op het bordje dat al op de kist zit (Robin, 16 dec).
-  const titel = esc(kist ? String(i.titel ?? '').replace(/\s*\[case\]\s*/gi, ' ').trim() : i.titel), groot = esc(i.groot);
+  const titel = esc(kist ? zonderSoftwareversie(String(i.titel ?? '').replace(/\s*\[case\]\s*/gi, ' ').trim()) : i.titel), groot = esc(i.groot);
   const rijen = i.eigenschappen.map(([k, v]) => [k, v]);
   // Onderregel (bijv. 'Artikelnummer GE9402') klein linksonder, zoals op de strook.
   const onder = !strook && !wand && !kist && !scan && i.onder ? `<div class="onderregel" style="font-size:${(6 * (staand ? Math.min(W / 73, H / 105) : Math.min(W / 85, H / 48))).toFixed(1)}pt">${esc(i.onder)}</div>` : '';
@@ -102,15 +114,15 @@ function bordje(i, hs) {
     const smal = i.sticker === false;
     const rond = !klein && i.formaat.r > 0;   // B&W 6040: krap tussen kop en voet
     const kopH = (klein || smal || rond ? 11 : 13) * f / 1.84;   // A5: hogere titel, nu zonder [Case] (Robin, 16 dec)
-    const st = klein || i.formaat.r > 0 ? { b: 76, h: 56 } : { b: 80, h: 60 }, qs = smal ? 18 * f : klein ? 15 : i.formaat.r > 0 && i.voet ? 15 : 28;   // A5: 28 mm (Robin, 26 nov)   // B&W-deksels (ronde hoeken): precies de sticker (Robin, 16 en 23 nov)
+    const st = modernA5 ? { b: 76, h: 56 } : klein || i.formaat.r > 0 ? { b: 76, h: 56 } : { b: 80, h: 60 }, qs = modernA5 ? 32 : smal ? 20 * f : klein ? 17 : i.formaat.r > 0 && i.voet ? 17 : 28;   // A5: 28 mm (Robin, 26 nov)   // B&W-deksels (ronde hoeken): precies de sticker (Robin, 16 en 23 nov)
     const gewicht = String(i.waarden?.Gewicht || '').trim();
     const gw = gewicht && /^[\d.,\s]+$/.test(gewicht) ? gewicht + ' kg' : gewicht;
-    const regels = (i.lijst || []).map(r => inhoudRegel(r, true)).join('');
-    const kbot = `<div class="kbot${klein ? ' klein' : ''}${smal ? ' smal' : ''}${rond ? ' rond' : ''}"><div class="kgew">${groot ? `<span>${smal ? 'Exemplaar' : 'Kist'}</span><b>${groot}</b>` : ''}${gw ? `<span>Gewicht</span><b>${esc(gw)}</b>` : ''}</div>${i.qr ? qrBlok(qs) : ''}</div>`;
+    const regels = (i.lijst || []).map(([n,t,soort]) => [n,zonderSoftwareversie(t),soort]).filter(r=>r[1]).map(r => inhoudRegel(r, true)).join('');
+    const kbot = `<div class="kbot${klein ? ' klein' : ''}${smal ? ' smal' : ''}${rond ? ' rond' : ''}"><div class="kgew">${groot ? `<span>${smal ? 'Exemplaar' : modernDsl ? 'Kistnummer' : 'Kist'}</span><b>${groot}</b>` : ''}${gw ? `<span>Gewicht</span><b>${esc(gw)}</b>` : ''}</div>${i.qr ? qrBlok(qs) : ''}</div>`;
     // De naam krijgt de hele breedte; het kistnummer staat klein rechts bij het gewicht.
     main = `<div class="kkop" style="height:${mm(kopH)}">${vak('t titel', kopH * PT * 0.9, titel, 'flex:1 1 0')}</div>`
-      + `<div class="krij" style="gap:${mm(5)};margin-top:${mm(2.5)}">`
-      + `<div class="klinks">${regels ? vak('klijst', klein || smal ? 12 : 20, `<div class="kgrid">${regels}</div>`, 'flex:1 1 0;justify-content:flex-start', 4) : '<div class="kleeg">Inhoud</div>'}${klein ? kbot : ''}</div>`
+      + `<div class="krij" style="gap:${mm(modernDsl ? (compact ? 3 : 4) : 5)};margin-top:${mm(modernDsl ? 1.5 : 2.5)}">`
+      + `<div class="klinks">${modernDsl ? '<div class="kinhoudkop">Inhoud</div>' : ''}${regels ? vak('klijst', modernDsl ? (compact ? 12 : 15) : klein || smal ? 12 : 20, `<div class="kgrid">${regels}</div>`, 'flex:1 1 0;justify-content:flex-start', 4) : modernDsl ? '' : '<div class="kleeg">Inhoud</div>'}${klein ? kbot : ''}</div>`
       + `<div class="krechts" style="width:${mm(smal ? qs + 2 : st.b)}">${klein ? '' : kbot}`
       + (smal ? '' : `<div class="ksticker" style="height:${mm(st.h)}">Projectsticker</div>`) + '</div></div>'
       + voet;
@@ -201,18 +213,18 @@ function bordje(i, hs) {
   // Logo altijd bovenaan (Robin, 26 okt); logoBoven blijft in het sjabloon voor oudere gegevens.
   logoTop = 0.5;
   const el = document.createElement('div');
-  el.className = 'signb ' + i.opmaak;
+  el.className = 'signb ' + i.opmaak + (modernDsl ? ' modern-a5' + (compact ? ' modern-compact' : '') : '');
   el.dataset.sjabloon = i.sjabloon;
   el.style.width = W + 'mm';
   el.style.height = H + 'mm';
   // Ronde hoeken voor een uitsparing (B&W-deksel); de snijlijn is dan de rand van het bordje.
   if (i.formaat.r > 0) el.style.borderRadius = mm(Math.min(i.formaat.r, W / 2, H / 2));
   el.innerHTML =
-    `<div class="band vlak" style="left:0;width:${mm(bw)};background:${licht ? '#f1f1f1' : tint(kleur, TINT)}"></div>`
-    + `<div class="band streep" style="left:${mm(bw)};width:${mm(licht ? 1.2 : STREEP)};background:${esc(kleur)}${licht ? ';box-shadow:inset .25mm 0 0 #000,inset -.25mm 0 0 #000' : ''}"></div>`
+    `<div class="band vlak" style="left:0;width:${mm(bw)};background:${modernDsl ? '#bcbcbc' : licht ? '#f1f1f1' : tint(kleur, TINT)}"></div>`
+    + `<div class="band streep" style="left:${mm(bw)};width:${mm(modernDsl ? 1 : licht ? 1.2 : STREEP)};background:${modernDsl ? '#000' : esc(kleur)}${licht && !modernDsl ? ';box-shadow:inset .25mm 0 0 #000,inset -.25mm 0 0 #000' : ''}"></div>`
     + (hs.logo ? `<div class="blg" style="left:0;top:${mm(logoTop)};width:${mm(bw)};height:${mm(logoH)}"><img alt="" src="${esc(hs.logo)}"></div>` : '')
     + gat
-    + `<div class="bm" style="left:${mm(bw + STREEP + gap)};right:${mm(pad)};top:${mm(pad)};bottom:${mm(heeftVoet ? 3.2 * f : pad)}">${main}</div>`;
+    + `<div class="bm" style="left:${mm(bw + STREEP + gap)};right:${mm(pad)};top:${mm(pad)};bottom:${mm(modernDsl ? (compact ? 2.5 : 3.5) : heeftVoet ? 3.2 * f : pad)}">${main}</div>`;
   return el;
 }
 
@@ -358,7 +370,7 @@ export function teken(inhoud, huisstijl = HUISSTIJL_DSL) {
         : inhoud.opmaak === 'kist' ? kist(inhoud, hs)
           : bordje(inhoud, hs);
   } finally { stilZonderQr = false; }
-  el.dataset.lettertype = hs.lettertype;
+  el.dataset.lettertype = el.classList.contains('modern-a5') || hs.lettertype === 'futura' ? 'liberation' : hs.lettertype;
   // Titel die met een J begint: ruimte voor de uitstekende haak (anders afgeknipt).
   if (el.classList.contains('signb')) for (const t of el.querySelectorAll('.t')) if (/^\s*J/.test(t.textContent)) t.classList.add('j');
   return el;
@@ -426,7 +438,7 @@ let lettertypes = null;
 /** Meegeleverde lettertypes laden vóór het meten (anders past de tekst niet). */
 function laadLettertypes() {
   if (!lettertypes) {
-    const nodig = ['400', '500', '700'].map(w => `${w} 12pt "DSL Futura"`).concat(['500 12pt "DSL Label"', '700 12pt "DSL Label"']);
+    const nodig = ['400', '500', '700'].map(w => `${w} 12pt "DSL Futura"`).concat(['500 12pt "DSL Label"', '700 12pt "DSL Label"', '400 12pt "Liberation Sans"', '700 12pt "Liberation Sans"']);
     lettertypes = Promise.all(nodig.map(f => document.fonts?.load?.(f).catch(() => null)))
       .then(() => document.fonts?.ready).catch(() => null);
   }

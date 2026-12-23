@@ -654,9 +654,9 @@ class Instellingen(Hulp):
         f.locator('select[data-standaard="bordje"]').select_option('bordje-liggend')
         # kist met bekende inhoud: keuze tussen het klassieke en het moderne materiaalbordje
         kist = f.locator('select[data-standaard="kist"]')
-        expect(kist).to_have_value('kist')
-        kist.select_option('kist-modern')
-        self.wacht_model("e.regels.standaard.kist === 'kist-modern'")
+        expect(kist).to_have_value('kist-modern')   # standaard modern (desktop, 18 dec)
+        kist.select_option('kist')
+        self.wacht_model("e.regels.standaard.kist === 'kist'")
         f.get_by_role('button', name='Regel toevoegen').click()
         expect(f.locator('[data-melding="regels"]')).to_contain_text('telt niet mee')
         self.wacht_model("e.regels.bordje[0].pad === 'Portofoon' && e.regels.standaard.bordje === 'bordje-liggend'")

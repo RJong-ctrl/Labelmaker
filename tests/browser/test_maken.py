@@ -382,10 +382,10 @@ class Maken(MakenHulp, PaginaTest):
             b = p.locator('#makenVoorbeeld .signb')
             expect(b.locator('.ksticker')).to_have_count(1)
             p.wait_for_timeout(300)
-            mm = b.bounding_box()['width'] / 194
+            mm = b.bounding_box()['width'] / 200   # A5-materiaalbordje is 200 × 140
             st = b.locator('.ksticker').bounding_box()
-            self.assertGreaterEqual(st['width'] / mm, 76, soort)
-            self.assertGreaterEqual(st['height'] / mm, 56, soort)
+            self.assertGreaterEqual(st['width'] / mm, 76 - 0.05, soort)    # afronding op pixels
+            self.assertGreaterEqual(st['height'] / mm, 56 - 0.05, soort)
 
     def test_kist_opzoeken_op_naam_vult_inhoud(self):
         """Kist op naam opzoeken (artikel heeft een eigen QR): inhoud van de eerste kist, met de QR van die kist."""
@@ -401,7 +401,7 @@ class Maken(MakenHulp, PaginaTest):
         p.locator('#makenTreffers li').first.click()
         expect(p.locator('#makenVelden textarea[name="Inhoud"]')).to_have_value('4 Shure IEM PSM900 P9T')
         expect(p.locator('#makenVelden input[name="__qr"]')).to_have_value('1013368')
-        expect(p.locator('#makenVoorbeeld .signb.kist .kt')).to_have_text(['Shure IEM PSM900 P9T'])
+        expect(p.locator('#makenVoorbeeld .signb.kist-modern .kt')).to_have_text(['Shure IEM PSM900 P9T'])
 
     def test_extra_inhoud_onthouden_per_kisttype(self):
         """Wat niet in de export staat (bulk) vul je één keer aan; het wordt onthouden voor dat type kist."""
@@ -421,7 +421,7 @@ class Maken(MakenHulp, PaginaTest):
         expect(inhoud).to_have_value('2 Martin Audio DD6')
         inhoud.fill('2 Martin Audio DD6\n2 Speakon kabel 10m\n1 Regenhoes')
         inhoud.blur()
-        expect(p.locator('#makenVoorbeeld .signb.kist .kt')).to_have_text(['Martin Audio DD6', 'Speakon kabel 10m', 'Regenhoes'])
+        expect(p.locator('#makenVoorbeeld .signb.kist-modern .kt')).to_have_text(['Martin Audio DD6', 'Speakon kabel 10m', 'Regenhoes'])
         p.locator('#makenOpVel').click()
         expect(p.locator('#printA4')).to_have_text('Print 1 op A4')
         self.assertEqual(self.losse([]), [])                 # gewone artikelregel, geen eigen versie
@@ -431,7 +431,7 @@ class Maken(MakenHulp, PaginaTest):
         p.locator('#makenZoek').fill('*GE2162-02')
         p.locator('#makenZoek').press('Enter')
         expect(p.locator('#makenVelden textarea[name="Inhoud"]')).to_have_value('2 Martin Audio DD6\n2 Speakon kabel 10m\n1 Regenhoes')
-        expect(p.locator('#makenVoorbeeld .signb.kist .kt')).to_have_text(['Martin Audio DD6', 'Speakon kabel 10m', 'Regenhoes'])
+        expect(p.locator('#makenVoorbeeld .signb.kist-modern .kt')).to_have_text(['Martin Audio DD6', 'Speakon kabel 10m', 'Regenhoes'])
         self.assertEqual(self.fouten, [])
 
     def test_modern_kistnummer_bescheiden(self):
@@ -515,6 +515,40 @@ class Maken(MakenHulp, PaginaTest):
         expect(p.locator('#vellen .signb .kgew').first).to_contain_text('DSL01')
         expect(p.locator('#vellen .signb .kgew').first).to_contain_text('46 kg')
         self.assertEqual(self.fouten, [])
+
+    def test_onthouden_inhoud_geldt_niet_voor_incompleet_exemplaar(self):
+        """Onthouden inhoud mag een incompleet exemplaar niet stilzwijgend als compleet op het vel zetten."""
+        p = self.pagina
+        self.dd6_modern()
+        p.evaluate("""async () => { const { openOpslag } = await import('./js/opslag.js'); const o = await openOpslag('dsl');
+          const kist = (nr, status) => ({ nr, status, inhoud: '2 Martin Audio DD6', gewicht: '27' });
+          const a = await o.lees('artikelen', '*GE2162');
+          a.kisten = { '*GE2162-01': kist('DSL01', 'compleet'), '*GE2162-02': kist('DSL02', 'incompleet') };
+          await o.vervangAlle('artikelen', [{ id: '*GE2162', waarde: a }]);
+          await o.vervangAlle('aanvullingen', [{ id: '*GE2162', waarde: { Inhoud: '2 Martin Audio DD6\\n1 Beugel' } }]); }""")
+        p.reload()
+        p.wait_for_selector('body[data-klaar="1"]')
+        p.locator('#makenZoek').fill('DD6')
+        p.locator('#makenTreffers li').first.click()
+        self.kies('kist-modern')
+        p.locator('#makenKistSelect').select_option('*GE2162-02')
+        p.locator('#makenOpVel').click()
+        expect(p.locator('#melding')).to_contain_text('Controleer de inhoud')
+        expect(p.locator('#vellen .signb')).to_have_count(0)
+        # nu wel zelf nagekeken voor dit exemplaar
+        p.locator('#makenVelden textarea[name="Inhoud"]').fill('1 Martin Audio DD6')
+        p.locator('#makenVelden textarea[name="Inhoud"]').blur()
+        p.locator('#makenOpVel').click()
+        expect(p.locator('#vellen .signb')).to_have_count(1)
+
+    def test_een_per_exemplaar_met_eigen_gewicht(self):
+        """Een ongewijzigde QR telt niet als aangepast: Eén per exemplaar blijft werken na een andere wijziging."""
+        p = self.pagina
+        self.dd6_modern()
+        p.locator('#makenVelden input[name="Gewicht"]').fill('46')
+        p.locator('#makenPerEx').check()
+        p.locator('#makenOpVel').click()
+        expect(p.locator('#vellen .signb')).to_have_count(2)
 
     def test_speakertas_zonder_sticker_met_inhoud(self):
         """Speakertas-kaartje: moderne stijl met inhoud, gewicht en QR, gatmarkering, geen projectsticker."""

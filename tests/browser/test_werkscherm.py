@@ -442,3 +442,65 @@ class Scannen(Hulp):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DesktopTitelbalk(PaginaTest):
+    """Titelbalk van het programma (desktop): Arial, niet Futura/Jost (Robin, 21 dec)."""
+    init_script = """window.labelmakerDesktop = { menu() {}, thema: async () => {}, print: async () => ({}),
+        printerstatus: async () => ({ label: { status: 'found' }, a4: { status: 'found' } }) };"""
+
+    def test_titelbalk_in_arial(self):
+        p = self.pagina
+        titel = p.locator('#desktopTitel')
+        from playwright.sync_api import expect
+        expect(titel).to_be_visible()
+        fonts = p.evaluate("""() => ['#desktopTitel', '#desktopTitel .dsl-merk', '#desktopTitel .dsl-merk small']
+            .map(s => getComputedStyle(document.querySelector(s)).fontFamily)""")
+        for f in fonts:
+            self.assertTrue(f.startswith('Arial'), f)
+            self.assertNotIn('Futura', f)
+            self.assertNotIn('Jost', f)
+
+
+class WebStart(PaginaTest):
+    """Wat uit de Windows-app is overgenomen in de browser (Robin, 23 dec)."""
+    startvenster = True
+
+    def test_start_met_sjabloonoverzicht_een_keer(self):
+        from playwright.sync_api import expect
+        p = self.pagina
+        venster = p.locator('#sjabloonVenster')
+        expect(venster).to_be_visible()
+        p.keyboard.press('Escape')
+        p.reload()
+        p.wait_for_selector('body[data-klaar="1"]')
+        expect(venster).to_have_count(0)
+        self.assertEqual(self.fouten, [])
+
+    def test_titelbalk_zonder_windows_knoppen(self):
+        from playwright.sync_api import expect
+        p = self.pagina
+        p.keyboard.press('Escape')
+        expect(p.locator('#desktopTitel')).to_be_visible()
+        for id in ['desktopPrinters', 'desktopInstellingen', 'desktopStatus']:
+            expect(p.locator('#' + id)).to_be_hidden()
+        p.locator('#desktopThema').click()
+        p.locator('#desktopThema').click()
+        self.assertEqual(p.evaluate('document.documentElement.dataset.theme'), 'dark')
+        p.reload()
+        p.wait_for_selector('body[data-klaar="1"]')
+        self.assertEqual(p.evaluate('document.documentElement.dataset.theme'), 'dark')
+        self.assertEqual(self.fouten, [])
+
+    def test_testvoorbeelden_en_ctrl_p(self):
+        from playwright.sync_api import expect
+        p = self.pagina
+        p.keyboard.press('Escape')
+        p.evaluate('() => { window.print = () => { window.geprint = (window.geprint || 0) + 1; }; }')
+        p.locator('#desktopTests').click()
+        expect(p.locator('#printA4')).to_have_text('Print 3 op A4')
+        expect(p.locator('#printLabel')).to_be_enabled()
+        p.keyboard.press('Control+p')
+        p.locator('#printbalk [data-k="ja"]').click()
+        p.wait_for_function('window.geprint === 1')
+        self.assertEqual(self.fouten, [])
