@@ -343,6 +343,53 @@ class Huisstijl(PaginaTest):
         self.assertEqual(self.fouten, [])
 
 
+class StaartLetters(PaginaTest):
+    """Robin, 23 dec: de g in de titel van een kistbordje werd aan de onderkant afgesneden."""
+    app_starten = False
+
+    def setUp(self):
+        super().setUp()
+        self.laad_voorbeeld()
+
+    def test_geen_afgesneden_g_op_elk_sjabloon(self):
+        # Vergelijkt met hetzelfde bordje waarop tekst wél buiten het vak mag. Eén licht puntje verschil
+        # (afronding aan de zijkant) telt niet; een afgesneden letter geeft donkere punten.
+        import cv2
+        import numpy as np
+        beeld = lambda png: cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_GRAYSCALE).astype(int)
+        p = self.pagina
+        for lettertype in ['liberation', 'arial', 'barlow']:
+            n = p.evaluate("""async (lettertype) => {
+                const { opmaak, sj } = window.T;
+                document.body.innerHTML = '';
+                document.body.style.cssText = 'display:block;overflow:visible;height:auto;background:#fff';
+                const naam = 'Prolyte Long Outrigger gjpqy H';   // eindigt recht: een schuine y steekt opzij iets uit
+                for (const s of sj.DSL_SJABLONEN) {
+                    const waarden = Object.fromEntries(s.velden.filter(v => !['Inhoud', 'Randkleur', 'Gewicht'].includes(v.naam)).map(v => [v.naam, naam]));
+                    const el = opmaak.teken(sj.vul(s, { id: 'x', naam, code: 'Qgj1', locatie: 'gj-1', qr: 'x' }, { ...waarden, Inhoud: '2 gjpqy' }, 'x'), { voet: [], lettertype });
+                    el.style.marginBottom = '20px';
+                    document.body.appendChild(el);
+                    await opmaak.pasAan(el);
+                }
+                return document.querySelectorAll('.signb,.lbl').length;
+            }""", lettertype)
+            for i in range(n):
+                el = p.locator('.signb,.lbl').nth(i)
+                met = el.screenshot()
+                p.evaluate("(i) => document.querySelectorAll('.signb,.lbl')[i].querySelectorAll('.fb').forEach(b => { b.style.overflow = 'visible'; })", i)
+                with self.subTest(lettertype=lettertype, sjabloon=el.get_attribute('data-sjabloon')):
+                    self.assertLess(np.abs(beeld(met) - beeld(el.screenshot())).max(), 60, 'tekst wordt afgesneden')
+
+    def test_geen_futura_als_futura_op_de_pc_staat(self):
+        p = self.pagina
+        lettertype = p.evaluate("""() => { const { opmaak, sj, S } = window.T;
+            document.documentElement.classList.add('futura-boek');
+            const el = opmaak.teken(sj.vul(S['kist-modern'], { id: 'x', naam: 'Kist', code: 'K1' }, {}, 'x'), { voet: [], lettertype: 'futura' });
+            document.body.appendChild(el);
+            return getComputedStyle(el).fontFamily; }""")
+        self.assertTrue(lettertype.startswith('"Liberation Sans"'), lettertype)
+
+
 class FuturaKeuze(PaginaTest):
     def test_zonder_futura_geen_futura_boek(self):
         """Zonder Futura op de pc: meegeleverde Jost, geen futura-boek-klasse."""
@@ -350,19 +397,6 @@ class FuturaKeuze(PaginaTest):
         uit = p.evaluate("async () => (await import('./js/opmaak.js')).kiesFutura()")
         self.assertEqual(uit, {'boek': False, 'vet': False})
         self.assertNotIn('futura-boek', p.evaluate('document.documentElement.className'))
-
-    def test_lettertype_zichtbaar_in_voorbeeld(self):
-        """Robin, 26 nov: op het scherm staat welk lettertype de bordjes op deze pc krijgen."""
-        from playwright.sync_api import expect
-        p = self.pagina
-        p.evaluate("async () => (await import('./js/opmaak.js')).kiesFutura()")
-        info = p.locator('#lettertypeInfo')
-        expect(info).to_contain_text('Jost')
-        expect(info).to_have_attribute('title', re.compile('Futura Bk BT'))
-        # met Futura Book (zoals bij Robin): de naam van Futura, vet door de browser
-        p.evaluate("(await import('./js/opmaak.js')).toonLettertype({ boek: true, vet: false })".join(['async () => ', '']))
-        expect(info).to_contain_text('Futura Book BT')
-        expect(info).to_contain_text('vet nagemaakt')
 
     def test_futura_als_bestand_in_beheer(self):
         """Robin, 26 nov: Futura niet in Windows geïnstalleerd, wel als bestand gegeven. Een eigen lettertype met
@@ -376,9 +410,6 @@ class FuturaKeuze(PaginaTest):
             await o.schrijf('instellingen', 'pc:eigenLettertype', { naam: 'Futura Bk BT Book.ttf', data }); }''', data)
         p.reload()
         p.wait_for_selector('body[data-klaar="1"]')
-        info = p.locator('#lettertypeInfo')
-        expect(info).to_contain_text('Futura')
-        expect(info).to_contain_text('bestand')
         p.wait_for_function("document.documentElement.classList.contains('futura-boek')")
         self.assertTrue(p.evaluate('''() => [...document.fonts].some(f => f.family.replace(/"/g, '') === 'DSL Futura Boek' && f.status === 'loaded')'''))
         expect(p.locator('#futuraMelding')).to_be_hidden()
@@ -393,6 +424,7 @@ class FuturaMelding(PaginaTest):
         from playwright.sync_api import expect
         p = self.pagina
         expect(p.locator('#futuraMelding')).to_be_hidden()
+        expect(p.locator('#lettertypeInfo')).to_have_text('Lettertype: Liberation Sans')
         self.assertEqual(self.fouten, [])
 
 

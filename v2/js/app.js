@@ -5,9 +5,10 @@ import { laadModel } from './model.js';
 import { start } from './werkscherm.js';
 import { profielen, huidigProfiel } from './profielen.js';
 
-// Desktop: de bestaande lichte en donkere CSS-paletten gebruiken; geen wijziging aan drukwerk.
-if (window.labelmakerDesktop) {
-  document.documentElement.dataset.desktop='1';
+// Titelbalk en lichte/donkere weergave: in de Windows-app en in de browser (Robin, 23 dec); geen wijziging aan drukwerk.
+{
+  const brug = window.labelmakerDesktop;   // alleen in de Windows-app: vensterknoppen, printers en updates
+  document.documentElement.dataset.desktop=brug?'1':'web';
   const knop = document.getElementById('desktopThema');
   const pictogram = inhoud => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inhoud+'</svg>';
   const iconen = {
@@ -17,11 +18,13 @@ if (window.labelmakerDesktop) {
   };
   document.getElementById('desktopTitel').hidden=false;
   const printerKnop=document.getElementById('desktopPrinters');
+  printerKnop.hidden=!brug;
   printerKnop.innerHTML=pictogram('<path d="M6 9V3h12v6M6 17H3v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6h-3"/><rect x="6" y="14" width="12" height="7"/><path d="M17 12h1"/>');
-  printerKnop.addEventListener('click',()=>window.labelmakerDesktop.menu('printers'));
+  printerKnop.addEventListener('click',()=>brug.menu('printers'));
   const instellingen=document.getElementById('desktopInstellingen');
+  instellingen.hidden=!brug;
   instellingen.innerHTML=pictogram('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>');
-  instellingen.addEventListener('click',()=>window.labelmakerDesktop.menu('instellingen'));
+  instellingen.addEventListener('click',()=>brug.menu('instellingen'));
   const keuzes = ['system','light','dark'];
   const namen = {system:'Systeem',light:'Licht',dark:'Donker'};
   let thema = 'system';
@@ -31,7 +34,7 @@ if (window.labelmakerDesktop) {
     else document.documentElement.dataset.theme = thema;
     knop.innerHTML = iconen[thema];
     knop.title = 'Weergave: ' + namen[thema] + ' (klik om te wijzigen)';
-    window.labelmakerDesktop.thema(thema).catch(console.warn);
+    brug?.thema(thema).catch(console.warn);
     knop.setAttribute('aria-label','Weergave: '+namen[thema]+'. Klik om te wijzigen.');
   };
   knop.hidden = false;
@@ -130,8 +133,11 @@ if (location.hash === '#beheer') toonScherm();
   if (r.boek) scherm.vernieuw();
   // Bordjes gebruiken geen Futura meer (ook de oude instelling 'futura' wordt Liberation Sans, 18 dec):
   // dan ook geen melding om een Futura-bestand te kiezen.
-  const futura = false;
-  document.getElementById('futuraMelding').hidden = !futura || r.boek || r.vet;
+  document.getElementById('futuraMelding').hidden = true;
+  const naam = { barlow: 'Barlow Condensed', arial: 'Arial', eigen: 'eigen lettertype' }[model.effectief().huisstijl?.lettertype] || 'Liberation Sans';
+  const info = document.getElementById('lettertypeInfo');
+  info.textContent = 'Lettertype: ' + naam;
+  info.title = 'Standaard is Liberation Sans: meegeleverd en gelijk van maat aan Arial. Een ander lettertype kies je in Beheer > Huisstijl.';
 })();
 
 document.getElementById('futuraKies').addEventListener('click', () => document.getElementById('futuraBestand').click());

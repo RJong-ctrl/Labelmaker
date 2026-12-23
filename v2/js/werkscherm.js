@@ -22,6 +22,15 @@ const KOLOMVELDEN = ['naam', 'code', 'qr', 'exemplaren', 'locatie', 'map', 'pad'
 const norm = (s) => String(s ?? '').toLowerCase().replace(/×/g, 'x').replace(/,/g, '.').replace(/\s+/g, ' ').trim();
 const nlSort = new Intl.Collator('nl', { numeric: true, sensitivity: 'base' });
 
+function eersteStart() {
+  if (window.labelmakerDesktop) return true;
+  try {
+    if (sessionStorage.getItem('labelmaker-gestart')) return false;
+    sessionStorage.setItem('labelmaker-gestart', '1');
+  } catch { /* geen opslag: dan elke keer */ }
+  return true;
+}
+
 export async function start(root, model, { waarschuwing = '', profielId = 'dsl', herlaad = () => location.reload() } = {}) {
   const $ = (id) => root.getElementById(id);
   const st = {
@@ -553,7 +562,7 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
   }
 
   // Desktoptestset: tijdelijke losse items, nooit de echte artikelbasis aanpassen.
-  if (window.labelmakerDesktop && $('desktopTests')) {
+  if ($('desktopTests')) {
     const knop = $('desktopTests');
     knop.hidden = false;
     knop.addEventListener('click', async () => {
@@ -585,9 +594,10 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
       finally { knop.disabled=false; }
     });
   }
-  if(window.labelmakerDesktop) root.addEventListener('keydown',e=>{
+  // Ctrl+N alleen in de Windows-app: een browser opent dan zelf een nieuw venster en het formulier moet blijven staan.
+  root.addEventListener('keydown',e=>{
     if(!e.ctrlKey||e.altKey||e.shiftKey||e.repeat||location.hash==='#beheer'||root.querySelector('dialog[open]')) return;
-    if(e.key.toLowerCase()==='n'){e.preventDefault();zetPaneel('maken');maken.reset();}
+    if(window.labelmakerDesktop&&e.key.toLowerCase()==='n'){e.preventDefault();zetPaneel('maken');maken.reset();}
     if(e.key.toLowerCase()==='p'){e.preventDefault();printen(st.tab);}
   });
   if(window.labelmakerDesktop?.printerstatus){
@@ -624,7 +634,8 @@ export async function start(root, model, { waarschuwing = '', profielId = 'dsl',
   await vernieuw(false);
   if (waarschuwing) melding(waarschuwing, true);
   (paneel === 'maken' ? $('makenZoek') : $('zoek'))?.focus();
-  // Desktop opent direct met het volledige sjabloonoverzicht, eenmaal per start.
-  if (window.labelmakerDesktop && paneel === 'maken' && location.hash !== '#beheer') maken.kiesvenster();
+  // Opent met het volledige sjabloonoverzicht, eenmaal per start: in de browser dus niet opnieuw na F5
+  // en niet over een teruggehaald concept heen.
+  if (paneel === 'maken' && location.hash !== '#beheer' && eersteStart() && maken.opStart()) maken.kiesvenster();
   return { vernieuw, melding };
 }

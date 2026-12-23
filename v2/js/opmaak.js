@@ -382,8 +382,9 @@ function past(box, span) {
   if (!(span.scrollWidth <= box.clientWidth + 0.5 && span.offsetHeight <= box.clientHeight + 0.5)) return false;
   const regels = +box.dataset.regels;
   if (regels) {
-    const lh = parseFloat(getComputedStyle(span).lineHeight) || parseFloat(span.style.fontSize) * 1.36;
-    if (span.offsetHeight > regels * lh + 1) return false;
+    const cs = getComputedStyle(span);
+    const lh = parseFloat(cs.lineHeight) || parseFloat(span.style.fontSize) * 1.36;
+    if (span.offsetHeight - parseFloat(cs.paddingBottom) > regels * lh + 1) return false;
   }
   return true;
 }
@@ -412,7 +413,7 @@ function schrijflijn(span) {
   return y;
 }
 
-/** Staat alleen Futura Book op deze pc (geen Medium/Heavy)? Dan alles in Futura Book (class futura-boek). */
+/** Welke Futura staat er op deze pc? Staat alleen Futura Book er (geen Medium/Heavy), dan class futura-boek; de bordjes gebruiken die niet meer. */
 export async function kiesFutura(doc = document) {
   const er = async (bronnen) => { try { await new FontFace('lm-test', bronnen).load(); return true; } catch { return false; } };
   // Futura als bestand in Beheer gezet (eigen lettertype met 'Futura' in de naam) telt ook (Robin, 26 nov).
@@ -420,18 +421,7 @@ export async function kiesFutura(doc = document) {
   const boek = !!bestand || await er('local("Futura Bk BT"), local("Futura Book BT"), local("FuturaBT-Book"), local("Futura Book"), local("Futura-Book")');
   const vet = await er('local("Futura Hv BT"), local("FuturaBT-Heavy"), local("Futura Bold"), local("Futura-Bold"), local("Futura Md BT"), local("FuturaBT-Medium")');
   doc.documentElement.classList.toggle('futura-boek', boek && !vet);
-  toonLettertype({ boek, vet, bestand }, doc);
   return { boek, vet };
-}
-
-/** Laat zien welk lettertype de bordjes op deze pc krijgen (Robin, 26 nov: 'gebruik je nog Futura Bk BT?'). */
-export function toonLettertype({ boek, vet, bestand = '' }, doc = document) {
-  const el = doc.getElementById('lettertypeInfo');
-  if (!el) return;
-  el.textContent = bestand ? `Lettertype: Futura Book BT (bestand op deze pc${vet ? '' : ', vet nagemaakt'})`
-    : boek ? `Lettertype: Futura Book BT${vet ? '' : ' (vet nagemaakt)'}` : vet ? 'Lettertype: Futura (vet), rest Jost' : 'Lettertype: Jost (Futura niet gevonden)';
-  el.title = 'Bordjes gebruiken Futura Bk BT als die op deze pc geïnstalleerd is (volledige naam "Futura Book BT"), of als het bestand in Beheer > Huisstijl > Eigen lettertype staat; anders het meegeleverde Jost.'
-    + (boek && !vet ? ' Futura Medium/Heavy staat er niet op: de browser maakt vet zelf.' : '');
 }
 
 let lettertypes = null;

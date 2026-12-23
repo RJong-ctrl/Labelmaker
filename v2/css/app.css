@@ -194,6 +194,8 @@ dialog.sjabloonkeuze .tegel.gekozen{border-color:var(--accent)}
 .desktopActies{display:flex;align-items:center;gap:4px;margin-left:auto;-webkit-app-region:no-drag}
 .desktopActies button{display:grid;place-items:center;width:32px;height:28px;padding:0;border:1px solid transparent;background:transparent;-webkit-app-region:no-drag}
 .desktopActies button:hover{background:var(--panel);border-color:var(--line)}
+[data-desktop=web] #desktopTitel{padding-right:14px}   /* geen Windows-vensterknoppen */
+.desktopActies button[hidden]{display:none}
 @media print{#desktopTitel{display:none!important}}
 
 /* DSL desktop: softwarepalet, onafhankelijk van de fysieke drukwerk-kleuren. */
