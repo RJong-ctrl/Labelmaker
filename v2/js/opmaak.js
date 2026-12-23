@@ -382,8 +382,9 @@ function past(box, span) {
   if (!(span.scrollWidth <= box.clientWidth + 0.5 && span.offsetHeight <= box.clientHeight + 0.5)) return false;
   const regels = +box.dataset.regels;
   if (regels) {
-    const lh = parseFloat(getComputedStyle(span).lineHeight) || parseFloat(span.style.fontSize) * 1.36;
-    if (span.offsetHeight > regels * lh + 1) return false;
+    const cs = getComputedStyle(span);
+    const lh = parseFloat(cs.lineHeight) || parseFloat(span.style.fontSize) * 1.36;
+    if (span.offsetHeight - parseFloat(cs.paddingBottom) > regels * lh + 1) return false;
   }
   return true;
 }

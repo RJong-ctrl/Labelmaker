@@ -14,7 +14,8 @@
 .signb,.lbl{-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#000;background:#fff;box-sizing:border-box;overflow:hidden;position:relative;flex:0 0 auto}
 .signb *,.lbl *{box-sizing:border-box}
 .fb{display:flex;flex-direction:column;justify-content:center;overflow:hidden;min-height:0;min-width:0}
-.fb>span{display:block;width:100%}
+/* padding: ruimte voor de staart van g, j, p, q en y, anders snijdt het vak die af (Robin, 23 dec) */
+.fb>span{display:block;width:100%;padding-bottom:.12em}
 .geen-qr{display:flex;align-items:center;justify-content:center;text-align:center;font:600 7pt/1.15 Arial,sans-serif;color:#b00;border:.3mm dashed #b00;padding:1mm}
 
 /* ---------- bordjes ---------- */
@@ -131,9 +132,8 @@
 .signb.kist-modern .kgew b{font-size:18pt;line-height:1;white-space:nowrap}
 .signb.kist-modern .ksticker{flex:0 0 auto;border:.35mm dashed #a8a8a8;border-radius:2mm;display:flex;align-items:center;justify-content:center;color:#b5b5b5;font-size:8pt;letter-spacing:.08em;text-transform:uppercase}
 
-/* Lettertype uit het profiel (data-lettertype): futura is de standaard van de bordjes.
+/* Lettertype uit het profiel (data-lettertype): liberation is de standaard van de bordjes, ook als Futura op de pc staat.
    "DSL Eigen" is een door de app geregistreerd lettertype; ontbreekt het, dan volgt de terugval. */
-.futura-boek .signb:not([data-lettertype=barlow]):not([data-lettertype=arial]):not([data-lettertype=eigen]){font-family:"DSL Futura Boek","DSL Futura","Century Gothic",Arial,sans-serif}
 .signb[data-lettertype=barlow]{font-family:"DSL Label","Arial Narrow",Arial,sans-serif}
 .signb[data-lettertype=arial]{font-family:Arial,Helvetica,sans-serif}
 .signb[data-lettertype=eigen]{font-family:"DSL Eigen","DSL Futura","Century Gothic",Arial,sans-serif}
@@ -211,7 +211,7 @@
 
 @font-face{font-family:"Liberation Sans";font-weight:400 500;font-display:block;src:url("../fonts/LiberationSans-Regular.ttf") format("truetype")}
 @font-face{font-family:"Liberation Sans";font-weight:600 900;font-display:block;src:url("../fonts/LiberationSans-Bold.ttf") format("truetype")}
-.signb[data-lettertype=liberation],.futura-boek .signb[data-lettertype=liberation],.lbl[data-lettertype=liberation]{font-family:"Liberation Sans",Arial,sans-serif}
+.signb[data-lettertype=liberation],.lbl[data-lettertype=liberation]{font-family:"Liberation Sans",Arial,sans-serif}
 .signb[data-lettertype=liberation] .qc{font-family:inherit}
 .signb.modern-compact .kinhoudkop{font-size:7pt;padding:1mm 0 .5mm}
 .signb.modern-compact .kgew b{font-size:11pt}
